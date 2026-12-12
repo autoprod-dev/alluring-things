@@ -43,10 +43,13 @@
       overflow: hidden;
     }
     .logo-watermark img {
-      width: min(72vw, 720px);
+      width: 100vw;
+      height: 100vh;
       max-width: none;
-      opacity: 0.055;
-      filter: grayscale(100%) contrast(135%);
+      object-fit: cover;
+      object-position: center;
+      opacity: 0.08;
+      filter: grayscale(100%) contrast(130%);
       mix-blend-mode: multiply;
       user-select: none;
     }
