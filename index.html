@@ -468,7 +468,8 @@
         serial: '',
         inclusions: '',
         authNotes: '',
-        platforms: { Depop: 'Live', Vinted: 'Live', Vestiaire: 'Not Listed', Whatnot: 'Not Listed' }
+        platforms: { Depop: 'Live', Vinted: 'Live', Vestiaire: 'Not Listed', Whatnot: 'Not Listed' },
+        platformUrls: { Depop: 'https://www.depop.com/', Vinted: 'https://www.vinted.com/', Vestiaire: '', Whatnot: '' }
       },
       {
         id: 'item-2',
@@ -490,7 +491,8 @@
         serial: '',
         inclusions: '',
         authNotes: '',
-        platforms: { Depop: 'Sold Here', Vinted: 'Needs Delist', Vestiaire: 'Needs Delist', Whatnot: 'Not Listed' }
+        platforms: { Depop: 'Sold Here', Vinted: 'Needs Delist', Vestiaire: 'Needs Delist', Whatnot: 'Not Listed' },
+        platformUrls: { Depop: 'https://www.depop.com/', Vinted: 'https://www.vinted.com/', Vestiaire: 'https://www.vestiairecollective.com/', Whatnot: '' }
       },
       {
         id: 'item-3',
@@ -512,7 +514,8 @@
         serial: '',
         inclusions: '',
         authNotes: '',
-        platforms: { Depop: 'Live', Vinted: 'Live', Vestiaire: 'Not Listed', Whatnot: 'Live' }
+        platforms: { Depop: 'Live', Vinted: 'Live', Vestiaire: 'Not Listed', Whatnot: 'Live' },
+        platformUrls: { Depop: 'https://www.depop.com/', Vinted: 'https://www.vinted.com/', Vestiaire: '', Whatnot: 'https://www.whatnot.com/' }
       },
       {
         id: 'item-4',
@@ -534,7 +537,8 @@
         serial: 'F-PA-2148',
         inclusions: 'Original Dustbag, Authenticity Card, Care Booklet',
         authNotes: 'Verified via Entrupy; crisp foil stamp and hardware engraving.',
-        platforms: { Depop: 'Not Listed', Vinted: 'Not Listed', Vestiaire: 'Live', Whatnot: 'Not Listed' }
+        platforms: { Depop: 'Not Listed', Vinted: 'Not Listed', Vestiaire: 'Live', Whatnot: 'Not Listed' },
+        platformUrls: { Depop: '', Vinted: '', Vestiaire: 'https://www.vestiairecollective.com/', Whatnot: '' }
       },
       {
         id: 'item-5',
@@ -556,7 +560,8 @@
         serial: '',
         inclusions: '',
         authNotes: '',
-        platforms: { Depop: 'Live', Vinted: 'Not Listed', Vestiaire: 'Not Listed', Whatnot: 'Not Listed' }
+        platforms: { Depop: 'Live', Vinted: 'Not Listed', Vestiaire: 'Not Listed', Whatnot: 'Not Listed' },
+        platformUrls: { Depop: 'https://www.depop.com/', Vinted: '', Vestiaire: '', Whatnot: '' }
       }
     ];
 
@@ -820,9 +825,13 @@
                   Reactivate
                 </button>
               `}
-              <button type="button" data-action="copy-listing" data-id="${item.id}"
-                class="py-1.5 px-3 text-xs font-medium bg-white border border-[#E7E2DA] hover:bg-[#FAF8F5] text-[#1C1917] rounded-xl transition cursor-pointer">
-                Copy Text
+              <button type="button" data-action="copy-depop" data-id="${item.id}"
+                class="py-1.5 px-2.5 text-xs font-medium bg-white border border-[#E7E2DA] hover:bg-[#FAF8F5] text-[#1C1917] rounded-xl transition cursor-pointer">
+                Copy Depop
+              </button>
+              <button type="button" data-action="copy-vinted" data-id="${item.id}"
+                class="py-1.5 px-2.5 text-xs font-medium bg-white border border-[#E7E2DA] hover:bg-[#FAF8F5] text-[#1C1917] rounded-xl transition cursor-pointer">
+                Copy Vinted
               </button>
               <button type="button" data-action="edit-item" data-id="${item.id}"
                 class="py-1.5 px-3 text-xs font-medium bg-white border border-[#E7E2DA] hover:bg-[#FAF8F5] text-[#1C1917] rounded-xl transition cursor-pointer">
@@ -862,12 +871,20 @@
             </div>
           </div>
           <div class="flex flex-wrap items-center gap-2">
-            ${pendingPlatforms.map(p => `
-              <button type="button" data-action="confirm-delist" data-id="${item.id}" data-platform="${p}"
-                class="px-3 py-2 text-xs font-medium bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-300 rounded-xl flex items-center gap-1.5 transition cursor-pointer">
-                <span>Mark ${p} Delisted</span>
-              </button>
-            `).join('')}
+            ${pendingPlatforms.map(p => {
+              const url = item.platformUrls && item.platformUrls[p] ? item.platformUrls[p] : '';
+              return `
+              <div class="flex items-center gap-1.5">
+                ${url ? `<a href="${url}" target="_blank" rel="noopener noreferrer"
+                  class="px-3 py-2 text-xs font-medium bg-white hover:bg-[#FAF8F5] text-[#1C1917] border border-[#E7E2DA] rounded-xl transition">
+                  Open ${p} ↗
+                </a>` : ''}
+                <button type="button" data-action="confirm-delist" data-id="${item.id}" data-platform="${p}"
+                  class="px-3 py-2 text-xs font-medium bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-300 rounded-xl flex items-center gap-1.5 transition cursor-pointer">
+                  <span>Mark ${p} Delisted</span>
+                </button>
+              </div>`;
+            }).join('')}
           </div>
         </div>`;
       }).join('');
@@ -935,26 +952,43 @@
       if (window.lucide) lucide.createIcons();
     }
 
-    function copyListingText(item) {
-      const lines = [
-        `${item.brand} — ${item.title}`,
-        `Condition: ${item.condition}${item.grade ? ` (${item.grade})` : ''}`,
-        `Size: ${item.size}`,
-        item.measurements ? `Measurements: ${item.measurements}` : '',
-        item.serial ? `Serial/Code: ${item.serial}` : '',
-        item.inclusions ? `Inclusions: ${item.inclusions}` : '',
-        '',
-        item.description,
-        '',
-        `SKU: ${item.sku}`
-      ].filter(Boolean).join('\n');
+    function copyListingText(item, target = 'depop') {
+      const brandTag = '#' + (item.brand || 'boutique').toLowerCase().replace(/[^a-z0-9]/g, '');
+      const catTag = item.category === 'Luxury Bag' ? '#designerbag #prelovedluxury' : '#australiandesigner #boutiquefinds';
+      const lines = target === 'vinted'
+        ? [
+            `${item.brand} ${item.title}`,
+            `Size: ${item.size}`,
+            `Condition: ${item.condition}${item.grade ? ` (${item.grade})` : ''}`,
+            item.measurements ? `Measurements: ${item.measurements}` : '',
+            item.inclusions ? `Includes: ${item.inclusions}` : '',
+            '',
+            item.description,
+            '',
+            `Ref SKU: ${item.sku}`
+          ].filter(Boolean).join('\n')
+        : [
+            `${item.brand} — ${item.title}`,
+            '',
+            item.description,
+            '',
+            `Condition: ${item.condition}${item.grade ? ` (${item.grade})` : ''}`,
+            `Size: ${item.size}`,
+            item.measurements ? `Measurements: ${item.measurements}` : '',
+            item.serial ? `Code: ${item.serial}` : '',
+            item.inclusions ? `Includes: ${item.inclusions}` : '',
+            `SKU: ${item.sku}`,
+            '',
+            `${brandTag} ${catTag} #${(item.condition || '').toLowerCase()}`
+          ].filter(Boolean).join('\n');
 
+      const label = target === 'vinted' ? 'Vinted' : 'Depop';
       if (navigator.clipboard && navigator.clipboard.writeText) {
         navigator.clipboard.writeText(lines).then(() => {
-          showToast(`Copied ${item.sku} listing text`);
-        }).catch(() => fallbackCopy(lines, item.sku));
+          showToast(`Copied ${item.sku} for ${label}`);
+        }).catch(() => fallbackCopy(lines, `${item.sku} (${label})`));
       } else {
-        fallbackCopy(lines, item.sku);
+        fallbackCopy(lines, `${item.sku} (${label})`);
       }
     }
 
@@ -1029,9 +1063,10 @@
       const pGrid = document.getElementById('modal-platforms-grid');
       pGrid.innerHTML = PLATFORMS.map(p => {
         const val = isEdit ? (item.platforms[p] || 'Not Listed') : 'Not Listed';
+        const urlVal = isEdit && item.platformUrls ? (item.platformUrls[p] || '') : '';
         return `
-          <div class="bg-[#FAF8F5] border border-[#E7E2DA] rounded-xl p-2">
-            <label class="block text-[11px] font-medium text-[#78716C] mb-1">${p}</label>
+          <div class="bg-[#FAF8F5] border border-[#E7E2DA] rounded-xl p-2 space-y-1.5">
+            <label class="block text-[11px] font-medium text-[#78716C]">${p}</label>
             <select data-platform-select="${p}" class="w-full text-xs bg-white border border-[#E7E2DA] rounded-lg px-2 py-1">
               <option value="Not Listed" ${val === 'Not Listed' ? 'selected' : ''}>Not Listed</option>
               <option value="Live" ${val === 'Live' ? 'selected' : ''}>Live</option>
@@ -1039,6 +1074,8 @@
               <option value="Sold Here" ${val === 'Sold Here' ? 'selected' : ''}>Sold Here</option>
               <option value="Delisted" ${val === 'Delisted' ? 'selected' : ''}>Delisted</option>
             </select>
+            <input type="url" data-platform-url="${p}" value="${urlVal}" placeholder="${p} listing URL"
+              class="w-full text-[11px] bg-white border border-[#E7E2DA] rounded-lg px-2 py-1 focus:outline-none focus:border-[#9A7B56]" />
           </div>`;
       }).join('');
 
@@ -1259,6 +1296,10 @@
       document.querySelectorAll('[data-platform-select]').forEach(sel => {
         platforms[sel.dataset.platformSelect] = sel.value;
       });
+      const platformUrls = {};
+      document.querySelectorAll('[data-platform-url]').forEach(inp => {
+        platformUrls[inp.dataset.platformUrl] = inp.value.trim();
+      });
 
       const payload = {
         brand: document.getElementById('field-brand').value.trim(),
@@ -1277,7 +1318,8 @@
         inclusions: document.getElementById('field-inclusions').value.trim(),
         authNotes: document.getElementById('field-auth-notes').value.trim(),
         photo: state.pendingPhotoData,
-        platforms
+        platforms,
+        platformUrls
       };
 
       if (id) {
@@ -1340,8 +1382,10 @@
         saveState();
         renderAll();
         showToast(`${item.sku} reactivated`);
-      } else if (action === 'copy-listing' && item) {
-        copyListingText(item);
+      } else if (action === 'copy-depop' && item) {
+        copyListingText(item, 'depop');
+      } else if (action === 'copy-vinted' && item) {
+        copyListingText(item, 'vinted');
       } else if (action === 'edit-item' && item) {
         openItemModal(item);
       } else if (action === 'go-delist') {
