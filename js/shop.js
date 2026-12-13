@@ -2,6 +2,7 @@ import { CONFIG } from './config.js';
 import { $, $$, esc, money, toast, WATERMARK } from './util.js';
 import { initStore, store, db, onChange } from './data.js';
 import { PAYMENT_ADAPTERS, ACTIVE_PAYMENT } from './payments.js';
+let DELIV = CONFIG.DELIVERY;
 const BAG_KEY = 'at_v1_bag';
 const bag = { ids: JSON.parse(localStorage.getItem(BAG_KEY) || '[]'), save() { localStorage.setItem(BAG_KEY, JSON.stringify(this.ids)); updBag(); } };
 function updBag() { bag.ids = bag.ids.filter(id => S.items.some(i => i.id === id && i.status === 'listed')); $('#bagCount').textContent = bag.ids.length; }
@@ -12,6 +13,7 @@ const S = { items: [], cat: 'All', q: '', sort: 'new', updated: null };
 document.getElementById('wm').outerHTML = WATERMARK;
 await initStore();
 if (store.backend.kind === 'demo') $('#demoStrip').classList.remove('hidden');
+try { const d = await db.publicSetting('delivery'); if (d && d.pickup && d.ship) DELIV = d; } catch {}
 await load();
 onChange(load);
 setInterval(() => { if (S.updated) $('#liveLine').innerHTML = liveLine(); }, 30000);
@@ -36,7 +38,7 @@ function renderGrid() {
   list.sort((a, b) => (rank[a.status] - rank[b.status]) || (S.sort === 'low' ? a.price - b.price : S.sort === 'high' ? b.price - a.price : String(b.listed_at || b.created_at).localeCompare(String(a.listed_at || a.created_at))));
   $('#grid').innerHTML = list.map(i => `<button class="p ${i.status}" data-sku="${esc(i.sku)}" aria-label="${esc(i.brand + ' ' + i.title)}">
     <div class="ph">${img((i.photos || [])[0], i.title)}${(i.photos || [])[1] ? img(i.photos[1], '', 'alt') : ''}
-      ${i.status === 'reserved' ? '<span class="pill st-reserved rib">Reserved</span>' : i.status === 'sold' ? '<span class="pill st-sold rib">Sold</span>' : ''}</div>
+      ${i.is_demo ? '<span class="pill st-info" style="position:absolute;top:10px;right:10px">Sample</span>' : ''}${i.status === 'reserved' ? '<span class="pill st-reserved rib">Reserved</span>' : i.status === 'sold' ? '<span class="pill st-sold rib">Sold</span>' : ''}</div>
     <div class="b">${esc(i.brand)}</div><div class="t">${esc(i.title)}</div>
     <div class="pr">${i.status === 'sold' ? 'Sold' : money(i.price)}${i.status !== 'sold' && i.retail_price > i.price ? `<s>RRP ${money(i.retail_price)}</s>` : ''}</div></button>`).join('') || '<div class="empty">No pieces match. New arrivals land here first.</div>';
 }
@@ -61,7 +63,7 @@ function openItem(i) {
     <div class="pd"><div class="gal"><div class="main" id="gmain">${img(photos[0], i.title)}</div><div class="th">${photos.map((p, k) => `<button class="${k ? '' : 'on'}" data-g="${k}" aria-label="Photo ${k + 1}">${img(p)}</button>`).join('')}</div></div>
     <div><h3 style="font-size:32px;line-height:1.05">${esc(i.title)}</h3>
       <div class="row" style="margin-top:8px"><b style="font-size:22px">${i.status === 'sold' ? 'Sold' : money(i.price)}</b>${i.status !== 'sold' && i.retail_price > i.price ? `<span class="muted small">RRP ${money(i.retail_price)}</span>` : ''}${i.status === 'reserved' ? '<span class="pill st-reserved">Reserved</span>' : i.status === 'sold' ? '<span class="pill st-sold">Sold</span>' : '<span class="pill st-listed">Available</span>'}</div>
-      <dl class="spec"><dt>Condition</dt><dd>${esc(i.condition || '-')}</dd>${i.size ? `<dt>Size</dt><dd>${esc(i.size)}</dd>` : ''}${i.colour ? `<dt>Colour</dt><dd>${esc(i.colour)}</dd>` : ''}${i.auth_notes ? `<dt>Authenticity</dt><dd>${esc(i.auth_notes)}</dd>` : ''}<dt>Ref</dt><dd>${esc(i.sku)}</dd></dl>
+      <dl class="spec"><dt>Condition</dt><dd>${esc(i.condition || '-')}</dd>${i.size ? `<dt>Size</dt><dd>${esc(i.size)}</dd>` : ''}${i.colour ? `<dt>Colour</dt><dd>${esc(i.colour)}</dd>` : ''}${i.auth_notes ? `<dt>Authenticity</dt><dd>${esc(i.auth_notes)}</dd>` : ''}<dt>Ref</dt><dd>${esc(i.sku)}</dd></dl>${i.is_demo ? '<p class="small muted" style="margin:0 0 8px">Sample piece shown to preview the boutique.</p>' : ''}
       <p style="font-size:15px;line-height:1.6">${esc(i.description || '')}</p>
       <div class="stack" style="margin-top:14px">
         ${i.status === 'listed' ? `<button class="btn dark block" data-e="buy">Buy now · ${money(i.price)}</button><div class="grid2"><button class="btn ghost" data-e="bag">${bag.ids.includes(i.id) ? '✓ In your bag' : 'Add to bag'}</button><button class="btn ghost" data-e="reserve">Reserve</button></div>` : ''}
@@ -92,12 +94,12 @@ function openBag(goCheckout) {
 }
 function checkout() {
   const its = bag.ids.map(id => S.items.find(i => i.id === id)).filter(Boolean); if (!its.length) return;
-  const sub = its.reduce((s, i) => s + Number(i.price), 0); const D = CONFIG.DELIVERY; const pay = PAYMENT_ADAPTERS[ACTIVE_PAYMENT];
+  const sub = its.reduce((s, i) => s + Number(i.price), 0); const D = DELIV; const pay = PAYMENT_ADAPTERS[ACTIVE_PAYMENT];
   const el = sheet(`<div class="row between"><h3>Checkout</h3><button class="btn sm ghost" data-close aria-label="Close">✕</button></div>
     <form id="cf" class="stack" style="margin-top:10px">
       <div class="small muted">${its.map(i => esc(i.brand + ' ' + i.title)).join(' · ')}</div>
       <div class="grid2"><div><label class="f" for="cn">Full name</label><input class="in" id="cn" required maxlength="80" autocomplete="name"></div><div><label class="f" for="cc">Email or mobile</label><input class="in" id="cc" required maxlength="120" autocomplete="email"></div></div>
-      <div><label class="f">Delivery</label><div class="stack">${Object.entries(D).map(([k, d], n) => `<label class="chk" style="border-radius:12px;width:100%;justify-content:space-between;padding:12px"><span><input type="radio" name="dl" value="${k}" ${n ? '' : 'checked'}> ${esc(d.label)}</span><b>${d.fee ? money(d.fee) : 'Free'}</b></label>`).join('')}</div></div>
+      <div><label class="f">Delivery</label><div class="stack">${[['pickup', D.pickup], ['ship', D.ship]].map(([k, d], n) => `<label class="chk" style="border-radius:12px;width:100%;justify-content:space-between;padding:12px"><span><input type="radio" name="dl" value="${k}" ${n ? '' : 'checked'}> ${esc(d.label)}</span><b>${d.fee ? money(d.fee) : 'Free'}</b></label>`).join('')}</div></div>
       <div id="addr" class="hidden"><label class="f" for="ca">Delivery address</label><textarea class="in" id="ca" rows="2" maxlength="300" autocomplete="street-address"></textarea></div>
       <div class="row between" style="border-top:1px solid var(--sand);padding-top:10px"><span>Total</span><b id="ctot" style="font-size:20px">${money(sub)}</b></div>
       ${ACTIVE_PAYMENT === 'test' ? '<div class="drafting" style="background:#FFF6E6;border:1px solid #F0DDB8;border-radius:12px;padding:10px 12px;font-size:13px;color:#8A5A12">Test mode: payments aren’t switched on yet, so no card is charged. Completing this marks the piece sold, exactly like a real order.</div>' : ''}

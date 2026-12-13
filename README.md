@@ -9,12 +9,9 @@ Boutique storefront and control centre for Lizbelle's pre-loved luxury resale bu
 Static HTML/JS (GitHub Pages) + Supabase (auth, Postgres with RLS, Storage, Realtime, Edge Functions).
 With no Supabase URL/anon key in `js/config.js` it runs in **Local Demo Mode** (sample data in the browser; admin and shop share it on the same device).
 
-## Going live (one-off)
-1. Create a free Supabase project. Run `supabase/migrations/0001_init.sql` then `0002_checkout_and_apps.sql` (SQL editor).
-2. Put the project URL and **anon** key in `js/config.js` (never the service-role key).
-3. Auth > Users > Add user for Liz and Gerard (password, no invite email), then run `supabase/seed_admins.sql` with their emails.
-4. AI photo drafting: deploy `supabase/functions/draft-listing` and `supabase secrets set OPENAI_API_KEY=...`.
-5. Real payments: Liz opens a Stripe account; add a checkout + webhook Edge Function and switch `ACTIVE_PAYMENT` in `js/payments.js`. Until then checkout is simulated (`checkout_test`), no money moves.
+## Backend (live since v1.1.0)
+Dedicated Supabase project "Alluring Things by Liz" (ap-southeast-2). Migrations 0001–0003 in `supabase/migrations` are applied; Edge Functions `draft-listing` (vision drafting, OPENAI_API_KEY as a Supabase secret) and `add-admin` are deployed. Only the public anon key is in `js/config.js`. Admin logins: created with email_confirm, no emails; more admins via Home > Settings > Admin accounts.
+Real payments: Liz opens a Stripe account; add a checkout + webhook Edge Function and switch `ACTIVE_PAYMENT` in `js/payments.js`. Until then checkout is simulated (`checkout_test`), no money moves.
 
 ## Channels ("all-way sync")
 Supabase inventory is the single source of truth; every channel goes through `js/adapters.js`.
@@ -25,7 +22,7 @@ Supabase inventory is the single source of truth; every channel goes through `js
 - Instagram/Facebook Shops, Google: product feed CSV.
 
 ## Tests
-`python3 -m http.server 18473` from the repo root, then `python3 tests/e2e.py` (Playwright).
+`python3 -m http.server 18473` from the repo root, then `python3 tests/e2e.py` (Playwright, demo mode). Live: `BASE=<pages url> python3 tests/e2e_live.py` (needs the private admin login on the box; cleans up its test data).
 
 ## Versions
 - `gemini-original` tag/branch: Gemini's single-file build (before v1).

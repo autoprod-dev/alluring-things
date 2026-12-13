@@ -29,7 +29,7 @@ function setBadge() {
   $('#syncBadge').title = live ? 'Connected to the cloud database' : store.reason;
 }
 async function start() {
-  await Promise.all([db.seedTiles(DEFAULT_TILES), db.seedTasks(SEED_TASKS)]);
+  try { await Promise.all([db.seedTiles(DEFAULT_TILES), db.seedTasks(SEED_TASKS), db.seedDemo()]); } catch (e) { console.error('seed', e); }
   await refresh();
   onChange(async () => { await refresh(); if (S.tab !== 'studio') renderTab(); });
   renderTab();
@@ -86,7 +86,9 @@ function pending() {
   if (noPhoto.length) T({ id: 'nophoto', who: 'Liz', title: `${noPhoto.length} listed piece${noPhoto.length > 1 ? 's need' : ' needs'} a photo or price`, why: 'Listings without photos or prices rarely sell.', btn: ['Fix', 'edit', noPhoto[0].id] });
   if (!live) T({ id: 'cloud', who: 'Gerard', title: 'Connect the cloud database (demo mode now)', why: 'Right now data lives only on this device, so the public shop can’t take real orders. See the setup steps below.', btn: ['How', 'integrations'] });
   if (ACTIVE_PAYMENT === 'test') T({ id: 'pay', who: 'Either', title: 'Checkout is in test mode', why: 'Customers can check out but no money is taken. Switch on Stripe when Liz has an account.', btn: ['Payment options', 'payments'] });
-  for (const t of S.tasks.filter(t => !t.done)) out.push({ id: t.id, who: t.who, title: t.title, why: t.why, manual: true, href: t.action_url, hrefLabel: t.action_label });
+  const real = S.items.some(i => !i.is_demo && i.status !== 'draft'); const demoLeft = S.items.some(i => i.is_demo);
+  const auto = (t) => (/^Clear the sample/.test(t.title) && !demoLeft) || (/^Snap your first real/.test(t.title) && real);
+  for (const t of S.tasks.filter(t => !t.done && !auto(t))) out.push({ id: t.id, who: t.who, title: t.title, why: t.why, manual: true, href: t.action_url, hrefLabel: t.action_label });
   return out;
 }
 function todoCard(t) {
@@ -131,7 +133,10 @@ function renderHome() {
       <button class="btn ghost" data-act="csvout">⬇︎ Export inventory (CSV)</button>
       <label class="btn ghost">⬆︎ Import inventory (CSV)<input type="file" accept=".csv,text/csv" class="hidden" id="csvin2"></label>
       <button class="btn ghost" data-act="feed">⬇︎ Product feed for Instagram/Google</button>
-      ${live ? '<button class="btn ghost" data-act="signout">↩︎ Sign out</button>' : '<button class="btn ghost" data-act="resetdemo">↺ Reset sample data</button><button class="btn ghost" data-act="cleardemo">🧹 Clear samples (start fresh)</button>'}
+      <button class="btn ghost" data-act="delivery">🚚 Delivery options &amp; prices</button>
+      <button class="btn ghost" data-act="a2hs">📲 Add to phone home screen</button>
+      <button class="btn ghost" data-act="cleardemo">🧹 Clear sample pieces</button>
+      ${live ? '<button class="btn ghost" data-act="signout">↩︎ Sign out</button>' : '<button class="btn ghost" data-act="resetdemo">↺ Reset sample data</button>'}
       <a class="btn ghost" href="${REPO_URL}" target="_blank" rel="noopener">🐙 Code &amp; versions (Gerard) ↗</a>
     </div></section>`;
   $('#csvin2').addEventListener('change', importCsv);
@@ -162,13 +167,39 @@ function paymentsSheet() {
     <div class="stack" style="margin-top:12px">${Object.entries(PAYMENT_ADAPTERS).map(([k, a]) => `<div class="card adp"><div><b>${esc(a.name)}</b><div class="small muted">${esc(a.note)}</div></div><span class="pill ${k === ACTIVE_PAYMENT ? 'st-on' : 'st-off'}">${k === ACTIVE_PAYMENT ? 'Active' : 'Off'}</span></div>`).join('')}
     <button class="btn dark block" data-close>Close</button></div>`);
 }
+async function clearDemoFlow() {
+  if (!confirm('Remove all the sample pieces? Your own pieces stay.')) return;
+  await db.clearDemo(); ST = blankStudio(); await refresh(); renderTab(); toast('Samples cleared. Snap your first piece!');
+}
+function a2hsSheet() {
+  sheet(`<h3>Add to your home screen</h3><p class="muted small">Opens like an app, with the Alluring Things icon.</p>
+    <div class="stack" style="margin-top:12px"><div class="card adp"><div><b>iPhone (Safari)</b><div class="small muted">Tap the Share button (square with an arrow), scroll down, tap <b>Add to Home Screen</b>, then <b>Add</b>.</div></div></div>
+    <div class="card adp"><div><b>Android (Chrome)</b><div class="small muted">Tap the ⋮ menu, then <b>Add to Home screen</b> (or <b>Install app</b>), then <b>Add</b>.</div></div></div>
+    <button class="btn dark block" data-close>Got it</button></div>`);
+}
+async function deliverySheet() {
+  const cur = (await db.getSetting('delivery')) || CONFIG.DELIVERY;
+  sheet(`<h3>Delivery options &amp; prices</h3><p class="muted small">Shown to customers at checkout. Use 0 for free.</p>
+    <div class="stack" style="margin-top:12px">
+    <div class="grid2"><div><label class="f">Pick-up label</label><input class="in" id="dpl" value="${esc(cur.pickup.label)}"></div><div><label class="f">Pick-up price ($)</label><input class="in" id="dpf" type="number" inputmode="decimal" value="${cur.pickup.fee}"></div></div>
+    <div class="grid2"><div><label class="f">Shipping label</label><input class="in" id="dsl" value="${esc(cur.ship.label)}"></div><div><label class="f">Shipping price ($)</label><input class="in" id="dsf" type="number" inputmode="decimal" value="${cur.ship.fee}"></div></div>
+    <button class="btn dark block" id="dok">Save</button><button class="btn ghost block" data-close>Cancel</button></div>`, (el, close) => {
+    $('#dok', el).addEventListener('click', async () => { await db.saveSetting('delivery', { pickup: { label: $('#dpl', el).value.trim() || 'Pick-up', fee: Number($('#dpf', el).value) || 0 }, ship: { label: $('#dsl', el).value.trim() || 'Shipping', fee: Number($('#dsf', el).value) || 0 } }); const t = S.tasks.find(t => !t.done && /^Set your delivery/.test(t.title)); if (t) await db.saveTask({ id: t.id, done: true }); close(); await refresh(); renderTab(); toast('Delivery options saved'); });
+  });
+}
 function adminsSheet() {
   const live = store.backend.kind === 'live';
   sheet(`<h3>Admin accounts</h3><p class="muted small">Liz and Gerard both get full access to this control centre.</p>
     <div class="stack" style="margin-top:12px"><div class="card adp"><div><b>How sign-in works</b><div class="small muted">${live ? 'Sign in with your email and password, or ask for an email sign-in link. Only accounts on the admin list can open the control centre.' : 'Demo mode: no sign-in on this device. When the cloud database is connected, each of you gets your own login (no invite emails needed) and only admins can open this page.'}</div></div><span class="pill ${live ? 'st-on' : 'st-reserved'}">${live ? 'On' : 'After setup'}</span></div>
-    <div class="card adp"><div><b>Liz</b><div class="small muted">Owner · full admin</div></div><span class="pill st-info">Admin</span></div>
-    <div class="card adp"><div><b>Gerard</b><div class="small muted">Full admin</div></div><span class="pill st-info">Admin</span></div>
-    <button class="btn dark block" data-close>Close</button></div>`);
+    ${live ? `<div class="card" style="padding:14px"><b>Add an admin (Liz or Gerard)</b><div class="small muted" style="margin:2px 0 10px">Creates the login right away. No email is sent, so pass the password on privately.</div>
+      <label class="f" for="ae">Email</label><input class="in" id="ae" type="email" autocomplete="off"><label class="f" for="ap" style="margin-top:8px">Password (10+ characters)</label><div class="row"><input class="in" id="ap" type="text" autocomplete="off"><button class="btn sm ghost" id="agen" type="button">Generate</button></div>
+      <button class="btn dark block" id="aok" style="margin-top:10px">Create admin login</button><p class="small muted" id="amsg" style="margin:8px 0 0"></p></div>` : ''}
+    <button class="btn dark block" data-close>Close</button></div>`, (el) => {
+    const gen = () => { const c = 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKMNPQRSTUVWXYZ23456789'; return Array.from(crypto.getRandomValues(new Uint8Array(14)), b => c[b % c.length]).join(''); };
+    $('#agen', el)?.addEventListener('click', () => { $('#ap', el).value = gen(); });
+    $('#aok', el)?.addEventListener('click', async () => { const em = $('#ae', el).value.trim(), pw = $('#ap', el).value; const r = await db.addAdmin(em, pw); $('#amsg', el).textContent = r.ok ? `Created. They sign in with ${em} and the password above.` : r.error;
+      if (r.ok) { const t = S.tasks.find(t => !t.done && /^Send Gerard your email/.test(t.title)); if (t) { await db.saveTask({ id: t.id, done: true }); await refresh(); } } });
+  });
 }
 
 // ---------------- STUDIO ----------------
@@ -596,14 +627,16 @@ document.addEventListener('click', async (e) => {
     else if (act === 'publish') saveStudio('listed');
     else if (act === 'next') { ST = blankStudio(); renderStudio(); }
     else if (act === 'tab') go(b.dataset.tab2);
-    else if (act === 'hash') { const h = b.dataset.h; if (h === '#apps') { S.editTiles = true; renderHome(); $('#apps').scrollIntoView({ behavior: 'smooth' }); } else $(h)?.scrollIntoView({ behavior: 'smooth' }); }
+    else if (act === 'hash') { const h = b.dataset.h; if (h === '#apps') { S.editTiles = true; renderHome(); $('#apps').scrollIntoView({ behavior: 'smooth' }); } else if (h === '#admins') adminsSheet(); else if (h === '#a2hs') a2hsSheet(); else if (h === '#delivery') deliverySheet(); else if (h === '#cleardemo') clearDemoFlow(); else if (h === '#snap') go('studio'); else $(h)?.scrollIntoView({ behavior: 'smooth' }); }
+    else if (act === 'delivery') deliverySheet();
+    else if (act === 'a2hs') a2hsSheet();
     else if (act === 'gofilter') { S.filter = b.dataset.k; go('inventory'); }
     else if (act === 'integrations') openIntegrations();
     else if (act === 'payments') paymentsSheet();
     else if (act === 'admins') adminsSheet();
     else if (act === 'feed') { const csv = productFeedCsv(S.items, new URL('shop.html', location.href).href); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = 'alluring-things-feed.csv'; a.click(); toast('Feed downloaded'); }
     else if (act === 'resetdemo') { if (!confirm('Reset all sample data on this device?')) return; store.backend.reset(); ST = blankStudio(); await refresh(); renderTab(); toast('Sample data reset'); }
-    else if (act === 'cleardemo') { if (!confirm('Remove all sample pieces, orders and enquiries on this device?')) return; store.backend.clear(); ST = blankStudio(); await refresh(); renderTab(); toast('Clean slate. Snap your first piece!'); }
+    else if (act === 'cleardemo') clearDemoFlow();
     else if (act === 'signout') { await db.signOut(); location.reload(); }
     else if (act === 'taskdone') { await db.saveTask({ id: b.dataset.id, done: true }); await refresh(); renderHome(); toast('Ticked off'); }
     else if (act === 'addtask') taskSheet();

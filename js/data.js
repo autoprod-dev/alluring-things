@@ -5,12 +5,12 @@
 import { CONFIG } from './config.js';
 import { uid, nowIso, daysAgo } from './util.js';
 
-const PUBLIC_COLS = 'id,sku,brand,title,category,size,condition,colour,description,auth_notes,retail_price,price,status,photos,display_preset,listed_at,sold_at,created_at';
+const PUBLIC_COLS = 'id,is_demo,sku,brand,title,category,size,condition,colour,description,auth_notes,retail_price,price,status,photos,display_preset,listed_at,sold_at,created_at';
 const LS = { items: 'at_v1_items', enq: 'at_v1_enquiries', orders: 'at_v1_orders', tiles: 'at_v1_tiles', tasks: 'at_v1_tasks', ping: 'at_v1_ping' };
 const U = (id) => `https://images.unsplash.com/photo-${id}?auto=format&fit=crop&w=900&q=80`;
 
-function seed() {
-  const it = (o) => ({ id: uid(), channels: ['Website'], delist_needed: [], display_preset: 'plinth', colour: '', retail_price: 0, sold_price: null, sold_channel: null, sold_at: null, reserved_at: null, created_at: daysAgo(o.age || 30), updated_at: daysAgo(1), listed_at: o.status === 'draft' ? null : daysAgo((o.age || 30) - 1), ...o });
+export function seed() {
+  const it = (o) => ({ id: uid(), is_demo: true, channels: ['Website'], delist_needed: [], display_preset: 'plinth', colour: '', retail_price: 0, sold_price: null, sold_channel: null, sold_at: null, reserved_at: null, created_at: daysAgo(o.age || 30), updated_at: daysAgo(1), listed_at: o.status === 'draft' ? null : daysAgo((o.age || 30) - 1), ...o });
   const items = [
     it({ sku: 'ALL-001', brand: 'Chanel', title: 'Classic Double Flap Medium, Lambskin', category: 'Handbags', size: '25.5 × 15.5 × 6.5 cm', condition: 'Excellent', colour: 'Black', cost_price: 6800, retail_price: 15800, price: 9450, status: 'listed', channels: ['Website', 'eBay'], auth_notes: 'Series 24 • Entrupy certified • Box and dust bag', description: 'The forever bag. Quilted lambskin with gold-tone CC turn-lock and the signature interwoven chain. Corners clean, structure holds beautifully.', photos: [U('1584917865442-de89df76afd3')], age: 40 }),
     it({ sku: 'ALL-002', brand: 'Cartier', title: 'Love Bracelet, 18k Yellow Gold (Size 17)', category: 'Jewellery & Watches', size: '17 cm', condition: 'Pristine', colour: 'Gold', cost_price: 6900, retail_price: 11200, price: 8650, status: 'listed', display_preset: 'velvet', auth_notes: 'Original screwdriver, certificate and red box', description: 'An icon of modern jewellery in warm 18k yellow gold, with original screwdriver and papers.', photos: [U('1611591437281-460bfbe1220a')], age: 33 }),
@@ -62,6 +62,12 @@ const demo = {
   async orders() { return (this._get(LS.orders) || []).sort((a, b) => b.created_at.localeCompare(a.created_at)); },
   async addOrder(o) { const all = this._get(LS.orders) || []; const nums = all.map(x => parseInt(String(x.order_number).replace(/\D/g, ''), 10) || 0); const row = { id: uid(), order_number: 'AT-' + (Math.max(1000, ...nums) + 1), created_at: nowIso(), ...o }; all.unshift(row); this._set(LS.orders, all); return row; },
   async updateOrder(id, patch) { const all = this._get(LS.orders) || []; const i = all.findIndex(x => x.id === id); all[i] = { ...all[i], ...patch }; this._set(LS.orders, all); return all[i]; },
+  async getSetting(k) { return (this._get('at_v1_settings') || {})[k] ?? null; },
+  async saveSetting(k, v) { const s = this._get('at_v1_settings') || {}; s[k] = v; this._set('at_v1_settings', s); },
+  async seedDemo() {},
+  async publicSetting(k) { return this.getSetting(k); },
+  async clearDemo() { this._set(LS.items, (await this.items()).filter(i => !i.is_demo)); },
+  async addAdmin() { return { ok: false, error: 'Admin logins are created once the cloud database is connected.' }; },
   async tiles() { return (this._get(LS.tiles) || []).sort((a, b) => a.sort - b.sort); },
   async saveTile(t) { const all = this._get(LS.tiles) || []; const i = all.findIndex(x => x.id === t.id); if (i >= 0) all[i] = { ...all[i], ...t }; else all.push({ id: uid(), sort: 100, hidden: false, ...t }); this._set(LS.tiles, all); },
   async deleteTile(id) { this._set(LS.tiles, (this._get(LS.tiles) || []).filter(x => x.id !== id)); },
@@ -94,6 +100,7 @@ const live = {
   async magicLink(email) { const { error } = await this.sb.auth.signInWithOtp({ email, options: { emailRedirectTo: location.href.split('#')[0], shouldCreateUser: false } }); return error ? { ok: false, error: error.message } : { ok: true }; },
   async signOut() { await this.sb.auth.signOut(); },
   async items() { return this._chk(await this.sb.from('items').select('*').order('created_at', { ascending: false })); },
+  async publicSetting(k) { try { return await this.getSetting(k); } catch { return null; } },
   async publicItems() { const cutoff = Date.now() - CONFIG.SOLD_VISIBLE_DAYS * 864e5; const rows = this._chk(await this.sb.from('items').select(PUBLIC_COLS).in('status', ['listed', 'reserved', 'sold']).order('listed_at', { ascending: false })); return rows.filter(i => i.status !== 'sold' || new Date(i.sold_at).getTime() > cutoff); },
   async insertItem(item) { return this._chk(await this.sb.from('items').insert(item).select().single()); },
   async updateItem(id, patch) { return this._chk(await this.sb.from('items').update(patch).eq('id', id).select().single()); },
@@ -110,6 +117,19 @@ const live = {
   async orders() { return this._chk(await this.sb.from('orders').select('*').order('created_at', { ascending: false })); },
   async addOrder(o) { return this._chk(await this.sb.from('orders').insert(o).select().single()); },
   async updateOrder(id, patch) { return this._chk(await this.sb.from('orders').update(patch).eq('id', id).select().single()); },
+  async getSetting(k) { const { data } = await this.sb.from('settings').select('value').eq('key', k).maybeSingle(); return data ? data.value : null; },
+  async saveSetting(k, v) { this._chk(await this.sb.from('settings').upsert({ key: k, value: v, updated_at: new Date().toISOString() })); },
+  async seedDemo() {
+    if (await this.getSetting('demo_seeded')) return;
+    const { count } = await this.sb.from('items').select('id', { count: 'exact', head: true });
+    if (!count) {
+      const rows = seed().items.map(({ id, sku, age, delist_needed, ...r }) => ({ ...r, delist_needed: [], status: r.status === 'draft' ? 'listed' : r.status }));
+      this._chk(await this.sb.from('items').insert(rows));
+    }
+    await this.saveSetting('demo_seeded', true);
+  },
+  async clearDemo() { this._chk(await this.sb.from('items').delete().eq('is_demo', true)); },
+  async addAdmin(email, password) { const { data, error } = await this.sb.functions.invoke('add-admin', { body: { email, password } }); if (error) { let m = error.message; try { m = (await error.context.json()).error || m; } catch {} return { ok: false, error: m }; } return data && data.ok ? { ok: true } : { ok: false, error: (data && data.error) || 'Failed' }; },
   async tiles() { return this._chk(await this.sb.from('app_tiles').select('*').order('sort')); },
   async saveTile(t) { if (t.id) this._chk(await this.sb.from('app_tiles').update(t).eq('id', t.id)); else this._chk(await this.sb.from('app_tiles').insert(t)); },
   async deleteTile(id) { this._chk(await this.sb.from('app_tiles').delete().eq('id', id)); },

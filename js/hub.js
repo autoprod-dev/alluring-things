@@ -16,12 +16,14 @@ export const DEFAULT_TILES = [
   { name: 'Code (GitHub)', icon: '🐙', url: REPO_URL, channel: 'github', status: 'connected', note: 'For Gerard' },
 ];
 export const SEED_TASKS = [
-  { who: 'Gerard', title: 'Create a free Supabase project for the boutique', why: 'Until then everything runs in demo mode on each device, so real customers can’t buy or enquire. Free plan only.', action_label: 'Open Supabase', action_url: 'https://supabase.com/dashboard/new' },
-  { who: 'Gerard', title: 'Give the bot the new project’s URL + anon key (or a token that can see it)', why: 'The bot then runs the database setup, switches the site to Live and turns on AI photo drafting.', action_label: 'Open API settings', action_url: 'https://supabase.com/dashboard/project/_/settings/api' },
-  { who: 'Either', title: 'Create admin logins for Liz and Gerard', why: 'Once live, the control centre needs a sign-in. Both of you get full admin access.', action_label: 'Open Auth users', action_url: 'https://supabase.com/dashboard/project/_/auth/users' },
-  { who: 'Liz', title: 'Open a Stripe account to switch on real checkout', why: 'Checkout is in test mode now (no money moves). Stripe has no monthly fee, about 1.75% + 30c per card sale.', action_label: 'Sign up to Stripe', action_url: 'https://dashboard.stripe.com/register' },
-  { who: 'Liz', title: 'Confirm delivery options and shipping price', why: 'Checkout shows pick-up (free) and express insured shipping at a placeholder $15.', action_label: '', action_url: '' },
-  { who: 'Liz', title: 'Add your Instagram, Depop and Vinted shop links', why: 'So every app opens on your own shop in one tap.', action_label: 'Edit apps', action_url: '#apps' },
-  { who: 'Liz', title: 'Clear the sample pieces and snap your first real one', why: 'The shop is showing sample stock.', action_label: 'Open settings', action_url: '#settings' },
-  { who: 'Gerard', title: 'Approve the public launch', why: 'The site is on GitHub Pages; a custom domain and Launchpad listing wait for your OK.', action_label: '', action_url: '' },
+  { who: 'Liz', title: 'Send Gerard your email so you can have your own login', why: 'Gerard’s login already works. Yours gets set up the moment he has your email, no invite email needed.', action_label: 'Add my login', action_url: '#admins' },
+  { who: 'Liz', title: 'Add the control centre to your phone’s home screen', why: 'Opens like an app, one tap from your phone.', action_label: 'Show me how', action_url: '#a2hs' },
+  { who: 'Liz', title: 'Open a free Stripe account (needs your bank details + ID)', why: 'This is what lets customers pay by card. Once it exists, Gerard or the bot connects real checkout. Until then checkout is in test mode and no money moves.', action_label: 'Open Stripe sign-up', action_url: 'https://dashboard.stripe.com/register' },
+  { who: 'Liz', title: 'Set your delivery options and prices', why: 'Checkout shows a placeholder $15 express shipping. Set your real flat rate (e.g. Australia Post) and local pick-up.', action_label: 'Set delivery', action_url: '#delivery' },
+  { who: 'Liz', title: 'Add your Depop, Vinted and Instagram profile links', why: 'Each app tile then opens your own shop in one tap.', action_label: 'Edit apps', action_url: '#apps' },
+  { who: 'Liz', title: 'Clear the sample pieces', why: 'The shop is showing 12 sample pieces (marked Sample). Clear them when you’re ready for real stock.', action_label: 'Clear samples', action_url: '#cleardemo' },
+  { who: 'Liz', title: 'Snap your first real piece, check the draft, publish, then post to Depop/Vinted', why: 'Snap photos, check the drafted listing, tap Publish to put it on the site, then use “Post to another app” to share it to Depop and Vinted.', action_label: 'Snap a piece', action_url: '#snap' },
+  { who: 'Gerard', title: 'Review the live site and approve the public launch + Launchpad listing', why: 'The shop is live on GitHub Pages but not announced. Your OK also adds it to the Autoprod Launchpad.', action_label: 'Open the shop', action_url: 'shop.html' },
+  { who: 'Gerard', title: 'Decide on a custom domain (optional)', why: 'A custom domain (e.g. alluringthingsbyliz.com.au) looks more premium, but costs about $20 a year. Not needed to launch.', action_label: '', action_url: '' },
+  { who: 'Gerard', title: 'Connect eBay later (optional)', why: 'Needs a free eBay developer key and Liz’s seller account. The adapter is built and switched off.', action_label: 'eBay developer sign-up', action_url: 'https://developer.ebay.com/' },
 ];
