@@ -1,5 +1,7 @@
 // Control-centre home data: Connected Apps tiles + "Pending from you" tasks.
-export const REPO_URL = 'https://github.com/autoprod-dev/alluring-things';
+// Relative link: 'code.html' opens the code repository (redirect page on GitHub Pages, worker redirect on Cloudflare Pages),
+// so the link shown in the control centre stays clean on either address.
+export const REPO_URL = 'code.html';
 export const DEFAULT_TILES = [
   { name: 'Boutique storefront', icon: '🛍', url: 'shop.html', channel: 'Website', status: 'connected', note: 'Your shop window' },
   { name: 'Depop', icon: '🔴', url: 'https://www.depop.com/products/create/', channel: 'Depop', status: 'assisted', note: 'Copy text + photos, then post' },
@@ -23,7 +25,7 @@ export const SEED_TASKS = [
   { who: 'Liz', title: 'Add your Depop, Vinted and Instagram profile links', why: 'Each app tile then opens your own shop in one tap.', action_label: 'Edit apps', action_url: '#apps' },
   { who: 'Liz', title: 'Clear the sample pieces', why: 'The shop is showing 12 sample pieces (marked Sample). Clear them when you’re ready for real stock.', action_label: 'Clear samples', action_url: '#cleardemo' },
   { who: 'Liz', title: 'Snap your first real piece, check the draft, publish, then post to Depop/Vinted', why: 'Snap photos, check the drafted listing, tap Publish to put it on the site, then use “Post to another app” to share it to Depop and Vinted.', action_label: 'Snap a piece', action_url: '#snap' },
-  { who: 'Gerard', title: 'Review the live site and approve the public launch + Launchpad listing', why: 'The shop is live on GitHub Pages but not announced. Your OK also adds it to the Autoprod Launchpad.', action_label: 'Open the shop', action_url: 'shop.html' },
+  { who: 'Gerard', title: 'Review the live site and approve the public launch + Launchpad listing', why: 'The shop is live on GitHub Pages but not announced. Your OK also adds it to the Launchpad.', action_label: 'Open the shop', action_url: 'shop.html' },
   { who: 'Gerard', title: 'Decide on a custom domain (optional)', why: 'A custom domain (e.g. alluringthingsbyliz.com.au) looks more premium, but costs about $20 a year. Not needed to launch.', action_label: '', action_url: '' },
   { who: 'Gerard', title: 'Connect eBay later (optional)', why: 'Needs a free eBay developer key and Liz’s seller account. The adapter is built and switched off.', action_label: 'eBay developer sign-up', action_url: 'https://developer.ebay.com/' },
 ];
