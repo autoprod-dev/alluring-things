@@ -6,7 +6,7 @@ import { CONFIG } from './config.js';
 import { uid, nowIso, daysAgo } from './util.js';
 
 const PUBLIC_COLS = 'id,is_demo,sku,brand,title,category,size,condition,colour,description,auth_notes,retail_price,price,status,photos,display_preset,listed_at,sold_at,created_at';
-const LS = { items: 'at_v1_items', enq: 'at_v1_enquiries', orders: 'at_v1_orders', tiles: 'at_v1_tiles', tasks: 'at_v1_tasks', ping: 'at_v1_ping' };
+const LS = { tickets: 'at_v1_tickets', items: 'at_v1_items', enq: 'at_v1_enquiries', orders: 'at_v1_orders', tiles: 'at_v1_tiles', tasks: 'at_v1_tasks', ping: 'at_v1_ping' };
 const U = (id) => `https://images.unsplash.com/photo-${id}?auto=format&fit=crop&w=900&q=80`;
 
 export function seed() {
@@ -57,6 +57,8 @@ const demo = {
   async deleteItem(id) { this._set(LS.items, (await this.items()).filter(x => x.id !== id)); },
   async uploadPhoto(dataUrl) { return dataUrl; }, // demo keeps the (downsized) image inline
   async enquiries() { return (this._get(LS.enq) || []).sort((a, b) => b.created_at.localeCompare(a.created_at)); },
+  async tickets() { return (this._get(LS.tickets) || []).sort((a, b) => b.created_at.localeCompare(a.created_at)); },
+  async saveTicket(id, patch) { const all = this._get(LS.tickets) || []; const i = all.findIndex(x => x.id === id); if (i >= 0) { all[i] = { ...all[i], ...patch, updated_at: nowIso() }; this._set(LS.tickets, all); } return all[i]; },
   async addEnquiry(e) { const all = this._get(LS.enq) || []; const row = { id: uid(), status: 'new', created_at: nowIso(), ...e }; all.unshift(row); this._set(LS.enq, all); return { ok: true }; },
   async updateEnquiry(id, patch) { const all = this._get(LS.enq) || []; const i = all.findIndex(x => x.id === id); all[i] = { ...all[i], ...patch }; this._set(LS.enq, all); return all[i]; },
   async orders() { return (this._get(LS.orders) || []).sort((a, b) => b.created_at.localeCompare(a.created_at)); },
@@ -111,6 +113,8 @@ const live = {
     this._chk(await this.sb.storage.from(CONFIG.PHOTO_BUCKET).upload(path, blob, { contentType: 'image/jpeg', upsert: false }));
     return this.sb.storage.from(CONFIG.PHOTO_BUCKET).getPublicUrl(path).data.publicUrl;
   },
+  async tickets() { try { return this._chk(await this.sb.from('support_tickets').select('*').order('created_at', { ascending: false }).limit(100)); } catch (e) { console.warn('tickets', e); return []; } },
+  async saveTicket(id, patch) { return this._chk(await this.sb.from('support_tickets').update(patch).eq('id', id).select().single()); },
   async enquiries() { return this._chk(await this.sb.from('enquiries').select('*').order('created_at', { ascending: false })); },
   async addEnquiry(e) { const { error } = await this.sb.from('enquiries').insert(e); return error ? { ok: false, error: error.message } : { ok: true }; },
   async updateEnquiry(id, patch) { return this._chk(await this.sb.from('enquiries').update(patch).eq('id', id).select().single()); },
@@ -142,7 +146,7 @@ const live = {
   subscribe() {
     this.sb.channel('at-live').on('postgres_changes', { event: '*', schema: 'public', table: 'items' }, emit)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'enquiries' }, emit)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'orders' }, emit).on('postgres_changes', { event: '*', schema: 'public', table: 'app_tiles' }, emit).on('postgres_changes', { event: '*', schema: 'public', table: 'tasks' }, emit).subscribe();
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'orders' }, emit).on('postgres_changes', { event: '*', schema: 'public', table: 'app_tiles' }, emit).on('postgres_changes', { event: '*', schema: 'public', table: 'tasks' }, emit).on('postgres_changes', { event: '*', schema: 'public', table: 'support_tickets' }, emit).subscribe();
     setInterval(emit, 30000); // safety net if realtime drops
   },
 };

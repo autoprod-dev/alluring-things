@@ -9,7 +9,7 @@ import { PAYMENT_ADAPTERS, ACTIVE_PAYMENT } from './payments.js';
 
 const PH = 'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 100"><rect width="80" height="100" fill="#EFE8DD"/><text x="40" y="58" text-anchor="middle" font-family="Georgia" font-size="22" fill="#C5A059">AT</text></svg>');
 const img = (src, alt = '') => `<img src="${esc(src || PH)}" alt="${esc(alt)}" loading="lazy" onerror="this.onerror=null;this.src='${PH}'">`;
-const S = { tab: 'home', tiles: [], tasks: [], editTiles: false, items: [], enquiries: [], orders: [], filter: 'all', q: '', period: 'all', view: localStorage.getItem('at_v1_view') || 'cards', simCost: 1000, simMargin: 40 };
+const S = { tickets: [], tab: 'home', tiles: [], tasks: [], editTiles: false, items: [], enquiries: [], orders: [], filter: 'all', q: '', period: 'all', view: localStorage.getItem('at_v1_view') || 'cards', simCost: 1000, simMargin: 40 };
 const blankStudio = () => ({ photos: [], staged: null, preset: 'plinth', cover: 'staged', drafting: false, draftSource: '', note: '', published: null, hint: '', f: { brand: '', category: 'Handbags', title: '', condition: 'Excellent', size: '', colour: '', retail_price: '', cost_price: '', price: '', auth_notes: '', serial_code: '', storage_bin: '', description: '', channels: ['Website'] }, band: null });
 let ST = blankStudio();
 const main = () => $('#main');
@@ -35,7 +35,8 @@ async function start() {
   renderTab();
 }
 async function refresh() {
-  [S.items, S.enquiries, S.orders, S.tiles, S.tasks] = await Promise.all([db.items(), db.enquiries(), db.orders(), db.tiles(), db.tasks()]);
+  [S.items, S.enquiries, S.orders, S.tiles, S.tasks, S.tickets] = await Promise.all([db.items(), db.enquiries(), db.orders(), db.tiles(), db.tasks(), db.tickets ? db.tickets() : []]);
+  S.tickets = S.tickets || [];
   const nTodo = pending().length;
   for (const id of ['#tTodo', '#bTodo']) { $(id).textContent = nTodo; $(id).classList.toggle('hidden', !nTodo); }
   $('#tInv').textContent = S.items.filter(i => i.status !== 'sold').length;
@@ -449,7 +450,38 @@ function renderOrders() {
       <div class="stack" style="margin-top:10px">${S.enquiries.map(enqCard).join('') || '<p class="muted">No enquiries yet.</p>'}</div></section>
     <section><h3 class="serif" style="font-size:22px;margin:0">Orders</h3>
       <div class="stack" style="margin-top:10px">${S.orders.slice(0, 40).map(orderCard).join('') || '<p class="muted">No orders yet.</p>'}</div></section>
-  </div>`;
+  </div>
+  ${ticketsSection()}`;
+  const tk = main().querySelector('#tkList');
+  tk?.addEventListener('click', async (ev) => {
+    const b = ev.target.closest('[data-tk]'); if (!b) return;
+    const id = b.dataset.id; const act = b.dataset.tk;
+    try {
+      if (act === 'resolve') { const note = prompt('Resolution note (shown here for Liz and Gerard):', (S.tickets.find(t => t.id === id) || {}).resolution_note || ''); if (note === null) return; await db.saveTicket(id, { status: 'resolved', resolution_note: note || null }); }
+      else if (act === 'reopen') await db.saveTicket(id, { status: 'open' });
+      else if (act === 'review') await db.saveTicket(id, { status: 'needs_review' });
+      S.tickets = await db.tickets(); renderOrders(); toast('Ticket updated');
+    } catch (e) { toast('Could not update the ticket'); }
+  });
+}
+function ticketCard(t) {
+  const st = { open: '<span class="pill st-reserved">Open</span>', needs_review: '<span class="pill st-info">Needs review</span>', resolved: '<span class="pill st-listed">Resolved</span>' }[t.status] || esc(t.status);
+  const tr = Array.isArray(t.transcript) ? t.transcript : [];
+  return `<article class="card enq" data-ticket="${esc(t.id)}">
+    <div class="row between wraprow"><div><b>${esc(t.summary)}</b><div class="small muted">${t.source === 'admin' ? 'Command centre' : 'Storefront'} · ${esc(timeAgo(t.created_at))}${t.reporter_name ? ' · ' + esc(t.reporter_name) : ''}${t.reporter_email ? ' · ' + esc(t.reporter_email) : ''} · Ref ${esc(String(t.id).slice(0, 8).toUpperCase())}</div></div>${st}</div>
+    ${tr.length ? `<details style="margin-top:6px"><summary class="small" style="cursor:pointer">Chat transcript (${tr.length})</summary><div class="small" style="margin-top:4px">${tr.map(m => `<p class="msg" style="margin:4px 0"><b>${m.role === 'user' ? 'User' : 'Help bot'}:</b> ${esc(m.content)}</p>`).join('')}</div></details>` : ''}
+    ${t.resolution_note ? `<p class="msg" style="margin-top:6px">🛠 ${esc(t.resolution_note)}</p>` : ''}
+    <div class="acts row wraprow" style="gap:6px;margin-top:8px">
+      ${t.status !== 'resolved' ? `<button class="btn sm dark" data-tk="resolve" data-id="${esc(t.id)}">Mark resolved</button>` : `<button class="btn sm ghost" data-tk="reopen" data-id="${esc(t.id)}">Reopen</button>`}
+      ${t.status === 'open' ? `<button class="btn sm ghost" data-tk="review" data-id="${esc(t.id)}">Needs review</button>` : ''}
+    </div></article>`;
+}
+function ticketsSection() {
+  const t = S.tickets || [];
+  const nOpen = t.filter(x => x.status !== 'resolved').length;
+  return `<section class="hc-tix" id="tkList"><div class="row between"><h3 class="serif" style="font-size:22px;margin:0">Help chatbox issues</h3><span class="pill ${nOpen ? 'st-reserved' : 'st-off'}">${nOpen} open</span></div>
+    <p class="small muted" style="margin:4px 0 0">Issues reported from the Help button on the storefront and command centre. Fixes and notes appear here.</p>
+    <div class="stack" style="margin-top:10px">${t.slice(0, 50).map(ticketCard).join('') || '<p class="muted">No issues reported yet.</p>'}</div></section>`;
 }
 function enqCard(e) {
   const it = itemById(e.item_id) || {};
