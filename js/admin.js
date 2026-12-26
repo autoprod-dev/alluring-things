@@ -208,13 +208,13 @@ function adminsSheet() {
   const live = store.backend.kind === 'live';
   sheet(`<h3>Admin accounts</h3><p class="muted small">Liz and Gerard both get full access to this control centre.</p>
     <div class="stack" style="margin-top:12px"><div class="card adp"><div><b>How sign-in works</b><div class="small muted">${live ? 'Sign in with your email and password, or ask for an email sign-in link. Only accounts on the admin list can open the control centre.' : 'Demo mode: no sign-in on this device. When the cloud database is connected, each of you gets your own login (no invite emails needed) and only admins can open this page.'}</div></div><span class="pill ${live ? 'st-on' : 'st-reserved'}">${live ? 'On' : 'After setup'}</span></div>
-    ${live ? `<div class="card" style="padding:14px"><b>Add an admin (Liz or Gerard)</b><div class="small muted" style="margin:2px 0 10px">Creates the login right away. No email is sent, so pass the password on privately.</div>
+    ${live ? `<div class="card" style="padding:14px"><b>Add an admin (Liz or Gerard)</b><div class="small muted" style="margin:2px 0 10px">A brand-new admin signs in with the password set here. If the email already has a login, they keep their own password and are only given admin access. No email is sent, so pass any new password on privately.</div>
       <label class="f" for="ae">Email</label><input class="in" id="ae" type="email" autocomplete="off"><label class="f" for="ap" style="margin-top:8px">Password (10+ characters)</label><div class="row"><input class="in" id="ap" type="text" autocomplete="off"><button class="btn sm ghost" id="agen" type="button">Generate</button></div>
       <button class="btn dark block" id="aok" style="margin-top:10px">Create admin login</button><p class="small muted" id="amsg" style="margin:8px 0 0"></p></div>` : ''}
     <button class="btn dark block" data-close>Close</button></div>`, (el) => {
     const gen = () => { const c = 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKMNPQRSTUVWXYZ23456789'; return Array.from(crypto.getRandomValues(new Uint8Array(14)), b => c[b % c.length]).join(''); };
     $('#agen', el)?.addEventListener('click', () => { $('#ap', el).value = gen(); });
-    $('#aok', el)?.addEventListener('click', async () => { const em = $('#ae', el).value.trim(), pw = $('#ap', el).value; const r = await db.addAdmin(em, pw); $('#amsg', el).textContent = r.ok ? `Created. They sign in with ${em} and the password above.` : r.error;
+    $('#aok', el)?.addEventListener('click', async () => { const em = $('#ae', el).value.trim(), pw = $('#ap', el).value; const r = await db.addAdmin(em, pw); $('#amsg', el).textContent = r.ok ? `Done for ${em}. If they're a brand-new admin, they sign in with the password set here. If they already had a login, they keep their own password and are only given admin access.` : r.error;
       if (r.ok) { const t = S.tasks.find(t => !t.done && /^Send Gerard your email/.test(t.title)); if (t) { await db.saveTask({ id: t.id, done: true }); await refresh(); } } });
   });
 }
