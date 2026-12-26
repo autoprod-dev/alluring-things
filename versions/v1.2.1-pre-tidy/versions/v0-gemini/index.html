@@ -1,0 +1,738 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Alluring Things by Liz — Admin Command Center</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            serif: ['"Cormorant Garamond"', 'Georgia', 'serif'],
+            sans: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            ivory: '#FAF8F5',
+            cream: '#F3EFEA',
+            champagne: '#C5A059',
+            champagneDark: '#A6833E',
+            espresso: '#1E1B18',
+            taupe: '#6E655F',
+            sand: '#E6DFD5',
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body { background-color: #FAF8F5; color: #1E1B18; }
+    .watermark-bg {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      pointer-events: none;
+      z-index: 0;
+      opacity: 0.045;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .glass-card {
+      background: rgba(255, 255, 255, 0.88);
+      backdrop-filter: blur(10px);
+      border: 1px solid #E6DFD5;
+    }
+    .tab-active {
+      background-color: #1E1B18;
+      color: #FAF8F5;
+    }
+  </style>
+</head>
+<body class="font-sans antialiased min-h-screen relative">
+
+  <!-- Full-Viewport Boutique Hanger & Rail Silhouette Watermark -->
+  <div class="watermark-bg" aria-hidden="true">
+    <svg viewBox="0 0 1440 900" class="w-full h-full object-cover" fill="none" stroke="#1E1B18" stroke-width="2.5">
+      <line x1="90" y1="80" x2="90" y2="850" />
+      <line x1="1350" y1="80" x2="1350" y2="850" />
+      <line x1="60" y1="110" x2="1380" y2="110" />
+      <line x1="55" y1="850" x2="125" y2="850" />
+      <line x1="1315" y1="850" x2="1385" y2="850" />
+      <path d="M230 110 C230 92, 248 92, 248 106 C248 116, 238 122, 238 130 L165 175 L312 175 L238 130" />
+      <path d="M178 175 L162 490 L315 490 L298 175" />
+      <path d="M1200 110 C1200 92, 1218 92, 1218 106 C1218 116, 1208 122, 1208 130 L1135 175 L1282 175 L1208 130" />
+      <path d="M1148 175 L1132 520 L1285 520 L1268 175" />
+      <path d="M720 220 C720 185, 758 185, 758 214 C758 232, 738 242, 738 258 L560 365 L916 365 L738 258" stroke-width="3" />
+    </svg>
+  </div>
+
+  <!-- Top Navigation -->
+  <header class="relative z-10 border-b border-sand bg-ivory/90 backdrop-blur-md sticky top-0">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-full bg-espresso text-ivory flex items-center justify-center font-serif text-xl font-semibold tracking-wider">AT</div>
+        <div>
+          <h1 class="font-serif text-2xl font-semibold tracking-tight text-espresso leading-none">Alluring Things <span class="italic font-normal text-champagneDark">by Liz</span></h1>
+          <p class="text-xs text-taupe tracking-widest uppercase mt-1">All-In-One Luxury Resale Command Center</p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2.5">
+        <span id="syncStatusBadge" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium bg-amber-50 text-amber-800 border border-amber-200">
+          <span class="w-2 h-2 rounded-full bg-amber-500"></span>
+          Local Demo Mode
+        </span>
+        <a href="shop.html" target="_blank" class="px-3.5 py-2 rounded-lg text-xs font-semibold border border-espresso text-espresso hover:bg-espresso hover:text-ivory transition">
+          Open Boutique Storefront ↗
+        </a>
+        <button onclick="openModal('syncModal')" class="px-3.5 py-2 rounded-lg text-xs font-semibold bg-champagne text-white hover:bg-champagneDark transition shadow-sm">
+          Integrations & 3-Way Sync
+        </button>
+      </div>
+    </div>
+
+    <!-- Navigation Tabs -->
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 pb-3 flex gap-2 overflow-x-auto">
+      <button onclick="switchTab('studio')" id="tab-studio" class="tab-btn tab-active px-4 py-2 rounded-lg text-xs font-semibold tracking-wide transition whitespace-nowrap">
+        ✨ Smart Studio & Auto-Lister
+      </button>
+      <button onclick="switchTab('inventory')" id="tab-inventory" class="tab-btn px-4 py-2 rounded-lg text-xs font-semibold tracking-wide text-taupe hover:bg-cream transition whitespace-nowrap">
+        📦 Inventory & Delist Queue (<span id="invCount">6</span>)
+      </button>
+      <button onclick="switchTab('orders')" id="tab-orders" class="tab-btn px-4 py-2 rounded-lg text-xs font-semibold tracking-wide text-taupe hover:bg-cream transition whitespace-nowrap">
+        🛍️ Orders & Client Inquiries (<span id="inqCount">2</span>)
+      </button>
+      <button onclick="switchTab('insights')" id="tab-insights" class="tab-btn px-4 py-2 rounded-lg text-xs font-semibold tracking-wide text-taupe hover:bg-cream transition whitespace-nowrap">
+        📊 Profit & Margin Insights
+      </button>
+    </div>
+  </header>
+
+  <main class="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 py-8">
+
+    <!-- TAB 1: SMART STUDIO & AUTO-LISTER -->
+    <section id="view-studio" class="space-y-6">
+      <div class="glass-card rounded-2xl p-6 shadow-sm">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-5 border-b border-sand">
+          <div>
+            <span class="text-[11px] font-bold uppercase tracking-widest text-champagneDark">One-Step Listing Pipeline</span>
+            <h2 class="font-serif text-3xl font-semibold text-espresso mt-0.5">Smart Studio & Multi-Channel Lister</h2>
+            <p class="text-sm text-taupe mt-1">Snap a phone photo → Auto-stage onto a boutique display → Auto-fill details & resale pricing → Publish everywhere in one tap.</p>
+          </div>
+          <button onclick="loadSampleRawItem()" class="self-start md:self-auto px-4 py-2 rounded-lg text-xs font-semibold bg-cream border border-sand text-espresso hover:border-champagne transition">
+            Try Sample Phone Photo
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 mt-6">
+          <!-- Left: Photo Upload & AI Studio Staging -->
+          <div class="lg:col-span-5 space-y-5">
+            <div>
+              <label class="block text-xs font-bold uppercase tracking-wider text-taupe mb-2">1. Upload Raw Phone Photo</label>
+              <label class="flex flex-col items-center justify-center border-2 border-dashed border-champagne/60 rounded-xl p-6 bg-cream/40 hover:bg-cream/80 cursor-pointer transition text-center">
+                <span class="text-2xl mb-1">📸</span>
+                <span class="text-sm font-semibold text-espresso">Drop photo or tap to select</span>
+                <span class="text-xs text-taupe mt-1">Clothes, handbags, or jewelry (JPG/PNG)</span>
+                <input type="file" id="rawPhotoInput" accept="image/*" class="hidden" onchange="handlePhotoUpload(event)" />
+              </label>
+            </div>
+
+            <!-- Studio Display Preset Selector -->
+            <div>
+              <label class="block text-xs font-bold uppercase tracking-wider text-taupe mb-2">2. Boutique Studio Display Mode</label>
+              <div class="grid grid-cols-3 gap-2">
+                <button type="button" onclick="setStageMode('mannequin')" id="stage-mannequin" class="stage-btn px-3 py-2.5 rounded-lg text-xs font-semibold border border-espresso bg-espresso text-ivory transition">
+                  👗 Linen Mannequin
+                </button>
+                <button type="button" onclick="setStageMode('jewelry')" id="stage-jewelry" class="stage-btn px-3 py-2.5 rounded-lg text-xs font-semibold border border-sand bg-white text-espresso hover:border-champagne transition">
+                  💍 Velvet Hand/Bust
+                </button>
+                <button type="button" onclick="setStageMode('plinth')" id="stage-plinth" class="stage-btn px-3 py-2.5 rounded-lg text-xs font-semibold border border-sand bg-white text-espresso hover:border-champagne transition">
+                  👜 Travertine Plinth
+                </button>
+              </div>
+            </div>
+
+            <!-- Live Studio Preview Box -->
+            <div class="rounded-xl border border-sand bg-white p-4">
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-xs font-bold uppercase tracking-wider text-espresso">Studio Render Preview</span>
+                <span id="stageBadge" class="text-[11px] px-2 py-0.5 rounded bg-cream text-champagneDark font-semibold">Linen Dressmaker Form</span>
+              </div>
+              <div id="studioCanvasBox" class="relative aspect-[4/5] rounded-lg overflow-hidden bg-gradient-to-b from-[#F6F1EA] to-[#EAE1D5] flex items-center justify-center border border-sand">
+                <img id="studioPreviewImg" src="https://images.unsplash.com/photo-1584917865442-de89df76afd3?auto=format&fit=crop&w=800&q=80" alt="Studio preview" class="w-full h-full object-cover transition duration-300" />
+                <div class="absolute bottom-3 left-3 right-3 bg-white/90 backdrop-blur-sm px-3 py-2 rounded-lg border border-sand flex items-center justify-between">
+                  <span class="text-[11px] font-semibold text-espresso">✓ Raw Condition Photo Kept as Slide 2</span>
+                  <span class="text-[10px] uppercase tracking-wider text-champagneDark font-bold">Boutique Ready</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right: Auto-Details, Smart Pricing & One-Tap Multi-Channel Publish -->
+          <div class="lg:col-span-7 space-y-5">
+            <div class="flex items-center justify-between">
+              <label class="text-xs font-bold uppercase tracking-wider text-taupe">3. Auto-Generated Listing & Resale Pricing</label>
+              <button type="button" onclick="runSmartAutoFill()" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-espresso text-ivory hover:bg-champagneDark transition">
+                ✨ Auto-Detect Details & Price
+              </button>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-xs font-medium text-taupe mb-1">Luxury Brand</label>
+                <input id="fBrand" type="text" value="Chanel" class="w-full px-3.5 py-2 rounded-lg border border-sand bg-white text-sm font-medium focus:outline-none focus:border-champagne" />
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-taupe mb-1">Category</label>
+                <select id="fCategory" class="w-full px-3.5 py-2 rounded-lg border border-sand bg-white text-sm font-medium focus:outline-none focus:border-champagne">
+                  <option value="Handbags">Handbags</option>
+                  <option value="Ready-to-Wear">Ready-to-Wear</option>
+                  <option value="Jewelry & Watches">Jewelry & Watches</option>
+                  <option value="Shoes">Shoes</option>
+                </select>
+              </div>
+              <div class="sm:col-span-2">
+                <label class="block text-xs font-medium text-taupe mb-1">Listing Title</label>
+                <input id="fTitle" type="text" value="Classic Quilted Caviar Card Holder — Champagne Gold Hardware" class="w-full px-3.5 py-2 rounded-lg border border-sand bg-white text-sm font-medium focus:outline-none focus:border-champagne" />
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-taupe mb-1">Condition Grade</label>
+                <select id="fCondition" class="w-full px-3.5 py-2 rounded-lg border border-sand bg-white text-sm font-medium focus:outline-none focus:border-champagne">
+                  <option>Pristine (Unworn / Boxed)</option>
+                  <option selected>Excellent (Minimal Wear)</option>
+                  <option>Very Good (Light Patina)</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-taupe mb-1">Size / Dimensions</label>
+                <input id="fSize" type="text" value="11.2 × 7.5 × 0.5 cm" class="w-full px-3.5 py-2 rounded-lg border border-sand bg-white text-sm font-medium focus:outline-none focus:border-champagne" />
+              </div>
+            </div>
+
+            <!-- Smart Pricing & Margin Calculator -->
+            <div class="rounded-xl bg-cream/70 border border-sand p-4 space-y-3">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold uppercase tracking-wider text-espresso">Smart Resale Pricing & Net Profit</span>
+                <span class="text-xs font-semibold text-champagneDark">Suggested Band: $680 – $760 AUD</span>
+              </div>
+              <div class="grid grid-cols-3 gap-3">
+                <div>
+                  <label class="block text-[11px] text-taupe mb-1">Your Cost ($ AUD)</label>
+                  <input id="fCost" type="number" value="420" oninput="recalcProfit()" class="w-full px-3 py-2 rounded-lg border border-sand bg-white text-sm font-semibold" />
+                </div>
+                <div>
+                  <label class="block text-[11px] text-taupe mb-1">Est. Retail RRP ($)</label>
+                  <input id="fRetail" type="number" value="950" class="w-full px-3 py-2 rounded-lg border border-sand bg-white text-sm font-semibold" />
+                </div>
+                <div>
+                  <label class="block text-[11px] text-taupe mb-1">Boutique Price ($)</label>
+                  <input id="fPrice" type="number" value="720" oninput="recalcProfit()" class="w-full px-3 py-2 rounded-lg border border-champagne bg-white text-sm font-bold text-espresso" />
+                </div>
+              </div>
+              <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-sand text-xs">
+                <span>Est. Boutique/Shopify Net Profit: <strong id="netProfitDisplay" class="text-emerald-700 text-sm">$287.10 AUD</strong></span>
+                <span class="text-taupe">Est. eBay Net (after ~13% fee): <strong id="ebayProfitDisplay" class="text-espresso">$206.40 AUD</strong></span>
+              </div>
+            </div>
+
+            <!-- Auto-Generated Copy & Auth Notes -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-xs font-medium text-taupe mb-1">Authentication & Serial Notes</label>
+                <input id="fAuth" type="text" value="Microchip verified • Includes dust bag, box & Entrupy certificate" class="w-full px-3.5 py-2 rounded-lg border border-sand bg-white text-xs" />
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-taupe mb-1">Publish Channels</label>
+                <div class="flex items-center gap-3 pt-1.5 text-xs font-semibold">
+                  <label class="inline-flex items-center gap-1.5"><input type="checkbox" id="chStore" checked class="accent-espresso"> Website</label>
+                  <label class="inline-flex items-center gap-1.5"><input type="checkbox" id="chShopify" checked class="accent-espresso"> Shopify</label>
+                  <label class="inline-flex items-center gap-1.5"><input type="checkbox" id="chEbay" checked class="accent-espresso"> eBay Copy</label>
+                </div>
+              </div>
+              <div class="sm:col-span-2">
+                <label class="block text-xs font-medium text-taupe mb-1">Auto-Written Boutique Description</label>
+                <textarea id="fDesc" rows="2" class="w-full px-3.5 py-2 rounded-lg border border-sand bg-white text-xs leading-relaxed">Timeless Chanel quilted caviar leather card holder finished with signature champagne-gold CC hardware. Inspected, authenticated, and curated exclusively for Alluring Things by Liz.</textarea>
+              </div>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-end gap-3 pt-2">
+              <button type="button" onclick="copyEbayTemplate()" class="px-4 py-2.5 rounded-xl text-xs font-semibold border border-sand bg-white text-espresso hover:border-champagne transition">
+                📋 Copy eBay / Depop Listing Text
+              </button>
+              <button type="button" onclick="publishNewListing()" class="px-6 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider bg-espresso text-ivory hover:bg-champagneDark transition shadow-md">
+                ✓ Approve & Publish Everywhere
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: INVENTORY & DELIST QUEUE -->
+    <section id="view-inventory" class="hidden space-y-6">
+      <div id="delistAlertBanner" class="hidden rounded-2xl bg-rose-50 border border-rose-200 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <span class="text-xs font-bold uppercase tracking-wider text-rose-700">⚠️ Cross-Platform Delist Alert</span>
+          <p id="delistAlertText" class="text-sm text-rose-900 mt-0.5">Items sold on your Boutique Website / Shopify still need to be closed on eBay/Depop.</p>
+        </div>
+      </div>
+
+      <div class="glass-card rounded-2xl p-6 shadow-sm">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-sand">
+          <div>
+            <h2 class="font-serif text-2xl font-semibold text-espresso">Live Boutique Inventory</h2>
+            <p class="text-xs text-taupe">Real-time sync across Admin Hub, Public Storefront, and Shopify.</p>
+          </div>
+          <input id="searchInv" type="text" oninput="renderInventory()" placeholder="Search SKU, brand, or title..." class="px-3.5 py-2 rounded-lg border border-sand bg-white text-xs w-full sm:w-64" />
+        </div>
+
+        <div class="overflow-x-auto mt-4">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="border-b border-sand text-[11px] font-bold uppercase tracking-wider text-taupe">
+                <th class="py-3 px-3">Piece</th>
+                <th class="py-3 px-3">SKU</th>
+                <th class="py-3 px-3">Cost / Price</th>
+                <th class="py-3 px-3">Channels</th>
+                <th class="py-3 px-3">Status</th>
+                <th class="py-3 px-3 text-right">Quick Action</th>
+              </tr>
+            </thead>
+            <tbody id="inventoryTableBody" class="divide-y divide-sand/70 text-sm"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: ORDERS & INQUIRIES -->
+    <section id="view-orders" class="hidden grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div class="glass-card rounded-2xl p-6 shadow-sm">
+        <h2 class="font-serif text-2xl font-semibold text-espresso mb-1">Recent Boutique & Shopify Orders</h2>
+        <p class="text-xs text-taupe mb-4">Automatically locks stock and triggers eBay/Depop delist alerts.</p>
+        <div id="ordersList" class="space-y-3"></div>
+      </div>
+
+      <div class="glass-card rounded-2xl p-6 shadow-sm">
+        <h2 class="font-serif text-2xl font-semibold text-espresso mb-1">Client Questions ("Ask Liz")</h2>
+        <p class="text-xs text-taupe mb-4">Direct messages submitted from product cards on your boutique storefront.</p>
+        <div id="inquiriesList" class="space-y-3"></div>
+      </div>
+    </section>
+
+    <!-- TAB 4: PROFIT & MARGIN INSIGHTS -->
+    <section id="view-insights" class="hidden space-y-6">
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="glass-card rounded-2xl p-5">
+          <span class="text-xs font-bold uppercase tracking-wider text-taupe">Active Collection Value</span>
+          <p id="statActiveVal" class="font-serif text-3xl font-bold text-espresso mt-1">$0</p>
+        </div>
+        <div class="glass-card rounded-2xl p-5">
+          <span class="text-xs font-bold uppercase tracking-wider text-taupe">Capital Invested (Cost)</span>
+          <p id="statCostVal" class="font-serif text-3xl font-bold text-espresso mt-1">$0</p>
+        </div>
+        <div class="glass-card rounded-2xl p-5">
+          <span class="text-xs font-bold uppercase tracking-wider text-taupe">Projected Net Profit</span>
+          <p id="statProjProfit" class="font-serif text-3xl font-bold text-emerald-700 mt-1">$0</p>
+        </div>
+        <div class="glass-card rounded-2xl p-5">
+          <span class="text-xs font-bold uppercase tracking-wider text-taupe">Pieces Sold</span>
+          <p id="statSoldCount" class="font-serif text-3xl font-bold text-champagneDark mt-1">0</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- INTEGRATIONS & 3-WAY SYNC MODAL -->
+  <div id="syncModal" class="hidden fixed inset-0 z-50 bg-espresso/50 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-ivory border border-sand rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto p-6 shadow-2xl space-y-5">
+      <div class="flex items-center justify-between border-b border-sand pb-4">
+        <div>
+          <h3 class="font-serif text-2xl font-semibold text-espresso">Integrations & 3-Way Sync Setup</h3>
+          <p class="text-xs text-taupe">Connect Lizbelle's Supabase cloud database and Shopify store once.</p>
+        </div>
+        <button onclick="closeModal('syncModal')" class="w-8 h-8 rounded-full bg-cream text-espresso font-bold">✕</button>
+      </div>
+
+      <div class="space-y-4">
+        <div>
+          <label class="block text-xs font-bold uppercase tracking-wider text-taupe mb-1">1. Supabase Project URL</label>
+          <input id="cfgSupaUrl" type="url" placeholder="https://xxxxxxxxxxxx.supabase.co" class="w-full px-3.5 py-2 rounded-lg border border-sand bg-white text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold uppercase tracking-wider text-taupe mb-1">2. Supabase Anon / Public Key</label>
+          <input id="cfgSupaKey" type="password" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..." class="w-full px-3.5 py-2 rounded-lg border border-sand bg-white text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold uppercase tracking-wider text-taupe mb-1">3. Shopify Store Domain (.myshopify.com)</label>
+          <input id="cfgShopifyDomain" type="text" placeholder="alluringthingsbyliz.myshopify.com" class="w-full px-3.5 py-2 rounded-lg border border-sand bg-white text-sm" />
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-sand">
+        <button onclick="toggleSqlBox()" class="px-4 py-2 rounded-lg text-xs font-semibold bg-cream border border-sand text-espresso">
+          View Supabase SQL Schema
+        </button>
+        <button onclick="saveIntegrationSettings()" class="px-5 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider bg-espresso text-ivory hover:bg-champagneDark transition">
+          Save & Connect Live Sync
+        </button>
+      </div>
+
+      <div id="sqlSchemaBox" class="hidden pt-2">
+        <p class="text-xs text-taupe mb-2">Paste this into <strong>Supabase → SQL Editor → Run</strong> once her project is created:</p>
+        <pre class="bg-espresso text-ivory text-[11px] p-3 rounded-xl overflow-x-auto leading-relaxed">create table if not exists public.items (
+  id text primary key,
+  sku text unique not null,
+  brand text not null,
+  title text not null,
+  category text default 'Ready-to-Wear',
+  size text,
+  condition text,
+  cost_price numeric(10,2) default 0,
+  retail_price numeric(10,2) default 0,
+  selling_price numeric(10,2) not null,
+  status text default 'Available',
+  platforms jsonb default '["Storefront","Shopify","eBay"]'::jsonb,
+  delist_needed jsonb default '[]'::jsonb,
+  shopify_variant_id text,
+  auth_notes text,
+  image_url text,
+  created_at timestamptz default now()
+);
+alter table public.items enable row level security;
+create policy "Public read" on public.items for select using (true);
+create policy "Hub write" on public.items for all using (true) with check (true);</pre>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const DEFAULT_ITEMS = [
+      { id: 'ALL-001', sku: 'ALL-001', brand: 'Chanel', title: 'Classic Double Flap Medium Lambskin', category: 'Handbags', size: '25.5 × 15.5 × 6.5 cm', condition: 'Excellent', cost_price: 6800, retail_price: 15800, selling_price: 9450, status: 'Available', platforms: ['Storefront', 'Shopify', 'eBay'], delist_needed: [], auth_notes: 'Series 24 • Entrupy Certified + Box', image_url: 'https://images.unsplash.com/photo-1584917865442-de89df76afd3?auto=format&fit=crop&w=800&q=80' },
+      { id: 'ALL-002', sku: 'ALL-002', brand: 'Cartier', title: 'Love Bracelet 18k Yellow Gold (Size 17)', category: 'Jewelry & Watches', size: '17 cm', condition: 'Pristine', cost_price: 6900, retail_price: 11200, selling_price: 8650, status: 'Available', platforms: ['Storefront', 'Shopify'], delist_needed: [], auth_notes: 'Original screwdriver, certificate & red box', image_url: 'https://images.unsplash.com/photo-1611591437281-460bfbe1220a?auto=format&fit=crop&w=800&q=80' },
+      { id: 'ALL-003', sku: 'ALL-003', brand: 'Zimmermann', title: 'Luminosity Silk Linen Midi Dress', category: 'Ready-to-Wear', size: 'AU 8 / Size 1', condition: 'Pristine', cost_price: 340, retail_price: 1150, selling_price: 640, status: 'Available', platforms: ['Storefront', 'Shopify', 'eBay'], delist_needed: [], auth_notes: 'Original swing tags & belt included', image_url: 'https://images.unsplash.com/photo-1595777457583-95e059d581b8?auto=format&fit=crop&w=800&q=80' },
+      { id: 'ALL-004', sku: 'ALL-004', brand: 'Louis Vuitton', title: 'Pochette Métis Monogram Canvas', category: 'Handbags', size: '25 × 19 × 7 cm', condition: 'Excellent', cost_price: 2100, retail_price: 4150, selling_price: 2980, status: 'Available', platforms: ['Storefront', 'Shopify', 'eBay'], delist_needed: [], auth_notes: 'Clean vachetta patina • Entrupy verified', image_url: 'https://images.unsplash.com/photo-1591561954557-26941169b49e?auto=format&fit=crop&w=800&q=80' },
+      { id: 'ALL-005', sku: 'ALL-005', brand: 'Van Cleef & Arpels', title: 'Vintage Alhambra 5-Motif Onyx Bracelet', category: 'Jewelry & Watches', size: '19 cm', condition: 'Pristine', cost_price: 5100, retail_price: 7850, selling_price: 6490, status: 'Sold', platforms: ['Storefront', 'Shopify', 'eBay'], delist_needed: ['eBay'], auth_notes: 'Boutique receipt & box included', image_url: 'https://images.unsplash.com/photo-1535632066927-ab7c9ab60908?auto=format&fit=crop&w=800&q=80' },
+      { id: 'ALL-006', sku: 'ALL-006', brand: 'Max Mara', title: 'Manuela Belted Camel Hair Coat', category: 'Ready-to-Wear', size: 'IT 38 / AU 8', condition: 'Excellent', cost_price: 1450, retail_price: 4490, selling_price: 2350, status: 'Available', platforms: ['Storefront', 'Shopify'], delist_needed: [], auth_notes: '100% pure camel hair • Made in Italy', image_url: 'https://images.unsplash.com/photo-1539533018447-63fcce2678e3?auto=format&fit=crop&w=800&q=80' }
+    ];
+
+    let items = JSON.parse(localStorage.getItem('at_items') || 'null') || DEFAULT_ITEMS;
+    let inquiries = JSON.parse(localStorage.getItem('at_inquiries') || 'null') || [
+      { id: 1, sku: 'ALL-001', item_title: 'Chanel Classic Double Flap', buyer_name: 'Claire M.', buyer_contact: 'claire.m@example.com', message: 'Hi Liz! Does this come with the original Entrupy certificate and Chanel magnetic box?' },
+      { id: 2, sku: 'ALL-003', item_title: 'Zimmermann Luminosity Midi Dress', buyer_name: 'Sophia R.', buyer_contact: '0412 555 890', message: 'Could you confirm the waist measurement flat-lay in cm?' }
+    ];
+    let orders = JSON.parse(localStorage.getItem('at_orders') || 'null') || [
+      { order_number: 'AT-1042', customer_name: 'Elena Vance', total: 6490, payment_source: 'Boutique Checkout', items: 'Van Cleef & Arpels 5-Motif Bracelet', status: 'Paid' }
+    ];
+
+    let supabaseClient = null;
+
+    function initApp() {
+      const url = localStorage.getItem('at_supa_url') || '';
+      const key = localStorage.getItem('at_supa_key') || '';
+      const shopify = localStorage.getItem('at_shopify_domain') || '';
+      document.getElementById('cfgSupaUrl').value = url;
+      document.getElementById('cfgSupaKey').value = key;
+      document.getElementById('cfgShopifyDomain').value = shopify;
+
+      if (url && key && window.supabase) {
+        supabaseClient = window.supabase.createClient(url, key);
+        const badge = document.getElementById('syncStatusBadge');
+        badge.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium bg-emerald-50 text-emerald-800 border border-emerald-200';
+        badge.innerHTML = '<span class="w-2 h-2 rounded-full bg-emerald-500"></span> Live Cloud Synced';
+        syncFromSupabase();
+      }
+      recalcProfit();
+      renderAll();
+    }
+
+    async function syncFromSupabase() {
+      if (!supabaseClient) return;
+      const { data } = await supabaseClient.from('items').select('*').order('created_at', { ascending: false });
+      if (data && data.length) {
+        items = data;
+        localStorage.setItem('at_items', JSON.stringify(items));
+        renderAll();
+      }
+    }
+
+    function saveLocal() {
+      localStorage.setItem('at_items', JSON.stringify(items));
+      localStorage.setItem('at_inquiries', JSON.stringify(inquiries));
+      localStorage.setItem('at_orders', JSON.stringify(orders));
+    }
+
+    function switchTab(tab) {
+      ['studio', 'inventory', 'orders', 'insights'].forEach(t => {
+        document.getElementById('view-' + t).classList.toggle('hidden', t !== tab);
+        const btn = document.getElementById('tab-' + t);
+        if (t === tab) {
+          btn.classList.add('tab-active');
+          btn.classList.remove('text-taupe');
+        } else {
+          btn.classList.remove('tab-active');
+          btn.classList.add('text-taupe');
+        }
+      });
+    }
+
+    function setStageMode(mode) {
+      document.querySelectorAll('.stage-btn').forEach(b => {
+        b.className = 'stage-btn px-3 py-2.5 rounded-lg text-xs font-semibold border border-sand bg-white text-espresso hover:border-champagne transition';
+      });
+      const active = document.getElementById('stage-' + mode);
+      active.className = 'stage-btn px-3 py-2.5 rounded-lg text-xs font-semibold border border-espresso bg-espresso text-ivory transition';
+
+      const labels = {
+        mannequin: 'Linen Dressmaker Form',
+        jewelry: 'Sculptural Velvet Bust / Hand',
+        plinth: 'Travertine Boutique Plinth'
+      };
+      document.getElementById('stageBadge').textContent = labels[mode];
+    }
+
+    function handlePhotoUpload(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = ev => {
+        document.getElementById('studioPreviewImg').src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function loadSampleRawItem() {
+      document.getElementById('studioPreviewImg').src = 'https://images.unsplash.com/photo-1548036328-c9fa89d128fa?auto=format&fit=crop&w=800&q=80';
+      document.getElementById('fBrand').value = 'Gucci';
+      document.getElementById('fCategory').value = 'Handbags';
+      document.getElementById('fTitle').value = 'GG Marmont Matelassé Mini Shoulder Bag — Dusty Pink';
+      document.getElementById('fSize').value = '22 × 13 × 6 cm';
+      document.getElementById('fCost').value = 1150;
+      document.getElementById('fRetail').value = 2650;
+      document.getElementById('fPrice').value = 1790;
+      document.getElementById('fAuth').value = 'Serial stamped leather tab • Includes Gucci dust bag & Entrupy cert';
+      document.getElementById('fDesc').value = 'Softly structured Gucci GG Marmont matelassé chevron leather shoulder bag with antique gold-toned Double G hardware and sliding chain strap.';
+      setStageMode('plinth');
+      recalcProfit();
+    }
+
+    function runSmartAutoFill() {
+      const brand = document.getElementById('fBrand').value || 'Designer';
+      const title = document.getElementById('fTitle').value || 'Curated Luxury Piece';
+      document.getElementById('fDesc').value = `Authenticated ${brand} ${title}. Inspected for stitching, hardware engraving, and provenance—presented in boutique-ready condition for Alluring Things by Liz.`;
+      recalcProfit();
+    }
+
+    function recalcProfit() {
+      const cost = parseFloat(document.getElementById('fCost').value) || 0;
+      const price = parseFloat(document.getElementById('fPrice').value) || 0;
+      const shopifyNet = price - cost - (price * 0.0175 + 0.30);
+      const ebayNet = price - cost - (price * 0.132);
+      document.getElementById('netProfitDisplay').textContent = '$' + shopifyNet.toFixed(2) + ' AUD';
+      document.getElementById('ebayProfitDisplay').textContent = '$' + ebayNet.toFixed(2) + ' AUD';
+    }
+
+    function copyEbayTemplate() {
+      const brand = document.getElementById('fBrand').value;
+      const title = document.getElementById('fTitle').value;
+      const cond = document.getElementById('fCondition').value;
+      const size = document.getElementById('fSize').value;
+      const auth = document.getElementById('fAuth').value;
+      const desc = document.getElementById('fDesc').value;
+      const text = `${brand.toUpperCase()} — ${title}\nCondition: ${cond}\nDimensions/Size: ${size}\nAuthentication: ${auth}\n\n${desc}\n\nCurated by Alluring Things by Liz • Express Insured Australian Shipping.`;
+      navigator.clipboard?.writeText(text);
+      alert('Optimized eBay / Depop listing copied to clipboard!');
+    }
+
+    async function publishNewListing() {
+      const nextNum = String(items.length + 1).padStart(3, '0');
+      const sku = 'ALL-' + nextNum;
+      const platforms = [];
+      if (document.getElementById('chStore').checked) platforms.push('Storefront');
+      if (document.getElementById('chShopify').checked) platforms.push('Shopify');
+      if (document.getElementById('chEbay').checked) platforms.push('eBay');
+
+      const newItem = {
+        id: sku,
+        sku,
+        brand: document.getElementById('fBrand').value,
+        title: document.getElementById('fTitle').value,
+        category: document.getElementById('fCategory').value,
+        size: document.getElementById('fSize').value,
+        condition: document.getElementById('fCondition').value,
+        cost_price: parseFloat(document.getElementById('fCost').value) || 0,
+        retail_price: parseFloat(document.getElementById('fRetail').value) || 0,
+        selling_price: parseFloat(document.getElementById('fPrice').value) || 0,
+        status: 'Available',
+        platforms,
+        delist_needed: [],
+        auth_notes: document.getElementById('fAuth').value,
+        image_url: document.getElementById('studioPreviewImg').src
+      };
+
+      items.unshift(newItem);
+      saveLocal();
+      if (supabaseClient) {
+        await supabaseClient.from('items').upsert(newItem);
+      }
+      renderAll();
+      switchTab('inventory');
+      alert(`Published ${sku} (${newItem.brand} ${newItem.title}) live to your Boutique Storefront & Sync Queue!`);
+    }
+
+    async function toggleSoldStatus(id) {
+      const item = items.find(i => i.id === id);
+      if (!item) return;
+      if (item.status === 'Available') {
+        item.status = 'Sold';
+        item.delist_needed = (item.platforms || []).filter(p => p === 'eBay');
+      } else {
+        item.status = 'Available';
+        item.delist_needed = [];
+      }
+      saveLocal();
+      if (supabaseClient) {
+        await supabaseClient.from('items').update({ status: item.status, delist_needed: item.delist_needed }).eq('id', id);
+      }
+      renderAll();
+    }
+
+    async function clearDelistFlag(id) {
+      const item = items.find(i => i.id === id);
+      if (!item) return;
+      item.delist_needed = [];
+      saveLocal();
+      if (supabaseClient) {
+        await supabaseClient.from('items').update({ delist_needed: [] }).eq('id', id);
+      }
+      renderAll();
+    }
+
+    function renderAll() {
+      renderInventory();
+      renderOrdersAndInquiries();
+      renderInsights();
+    }
+
+    function renderInventory() {
+      const q = (document.getElementById('searchInv')?.value || '').toLowerCase();
+      const filtered = items.filter(i =>
+        i.sku.toLowerCase().includes(q) ||
+        i.brand.toLowerCase().includes(q) ||
+        i.title.toLowerCase().includes(q)
+      );
+
+      document.getElementById('invCount').textContent = items.length;
+      const delistItems = items.filter(i => i.delist_needed && i.delist_needed.length > 0);
+      const banner = document.getElementById('delistAlertBanner');
+      if (delistItems.length > 0) {
+        banner.classList.remove('hidden');
+        document.getElementById('delistAlertText').textContent =
+          `${delistItems.length} sold piece(s) (${delistItems.map(d => d.sku).join(', ')}) still need to be closed on eBay/Depop.`;
+      } else {
+        banner.classList.add('hidden');
+      }
+
+      const tbody = document.getElementById('inventoryTableBody');
+      tbody.innerHTML = filtered.map(item => `
+        <tr class="hover:bg-cream/40 transition">
+          <td class="py-3 px-3">
+            <div class="flex items-center gap-3">
+              <img src="${item.image_url}" class="w-12 h-14 rounded-lg object-cover border border-sand" />
+              <div>
+                <p class="text-[11px] font-bold uppercase tracking-wider text-champagneDark">${item.brand}</p>
+                <p class="font-semibold text-espresso text-xs sm:text-sm">${item.title}</p>
+                <p class="text-[11px] text-taupe">${item.condition} • ${item.size || ''}</p>
+              </div>
+            </div>
+          </td>
+          <td class="py-3 px-3 font-mono text-xs font-semibold">${item.sku}</td>
+          <td class="py-3 px-3 text-xs">
+            <p class="font-bold text-espresso">$${Number(item.selling_price).toLocaleString()}</p>
+            <p class="text-taupe">Cost: $${Number(item.cost_price).toLocaleString()}</p>
+          </td>
+          <td class="py-3 px-3">
+            <div class="flex flex-wrap gap-1">
+              ${(item.platforms || []).map(p => `<span class="px-2 py-0.5 rounded text-[10px] font-semibold bg-cream border border-sand">${p}</span>`).join('')}
+            </div>
+            ${(item.delist_needed && item.delist_needed.length) ? `
+              <button onclick="clearDelistFlag('${item.id}')" class="mt-1 inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold bg-rose-100 text-rose-800">
+                ⚠️ Delist ${item.delist_needed.join(', ')} (Mark Done)
+              </button>
+            ` : ''}
+          </td>
+          <td class="py-3 px-3">
+            <span class="px-2.5 py-1 rounded-full text-[11px] font-bold ${item.status === 'Sold' ? 'bg-stone-200 text-stone-700' : 'bg-emerald-50 text-emerald-800 border border-emerald-200'}">
+              ${item.status}
+            </span>
+          </td>
+          <td class="py-3 px-3 text-right">
+            <button onclick="toggleSoldStatus('${item.id}')" class="px-3 py-1.5 rounded-lg text-xs font-semibold border border-sand bg-white hover:border-espresso transition">
+              ${item.status === 'Sold' ? 'Relist Available' : 'Mark Sold'}
+            </button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function renderOrdersAndInquiries() {
+      document.getElementById('inqCount').textContent = inquiries.length;
+      document.getElementById('ordersList').innerHTML = orders.map(o => `
+        <div class="p-4 rounded-xl border border-sand bg-white flex items-center justify-between gap-3">
+          <div>
+            <span class="text-[11px] font-bold uppercase tracking-wider text-champagneDark">${o.order_number} • ${o.payment_source}</span>
+            <p class="font-semibold text-sm text-espresso">${o.customer_name} — ${o.items}</p>
+          </div>
+          <div class="text-right">
+            <p class="font-bold text-sm text-espresso">$${Number(o.total).toLocaleString()} AUD</p>
+            <span class="text-[11px] font-semibold text-emerald-700">${o.status}</span>
+          </div>
+        </div>
+      `).join('');
+
+      document.getElementById('inquiriesList').innerHTML = inquiries.map(inq => `
+        <div class="p-4 rounded-xl border border-sand bg-white space-y-1.5">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-espresso">${inq.buyer_name} <span class="font-normal text-taupe">(${inq.buyer_contact})</span></span>
+            <span class="text-[11px] font-mono bg-cream px-2 py-0.5 rounded">${inq.sku}</span>
+          </div>
+          <p class="text-xs text-taupe italic">"${inq.message}"</p>
+        </div>
+      `).join('');
+    }
+
+    function renderInsights() {
+      const avail = items.filter(i => i.status === 'Available');
+      const sold = items.filter(i => i.status === 'Sold');
+      const activeVal = avail.reduce((s, i) => s + Number(i.selling_price || 0), 0);
+      const costVal = avail.reduce((s, i) => s + Number(i.cost_price || 0), 0);
+      document.getElementById('statActiveVal').textContent = '$' + activeVal.toLocaleString();
+      document.getElementById('statCostVal').textContent = '$' + costVal.toLocaleString();
+      document.getElementById('statProjProfit').textContent = '$' + (activeVal - costVal).toLocaleString();
+      document.getElementById('statSoldCount').textContent = sold.length;
+    }
+
+    function openModal(id) { document.getElementById(id).classList.remove('hidden'); }
+    function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+    function toggleSqlBox() { document.getElementById('sqlSchemaBox').classList.toggle('hidden'); }
+
+    function saveIntegrationSettings() {
+      localStorage.setItem('at_supa_url', document.getElementById('cfgSupaUrl').value.trim());
+      localStorage.setItem('at_supa_key', document.getElementById('cfgSupaKey').value.trim());
+      localStorage.setItem('at_shopify_domain', document.getElementById('cfgShopifyDomain').value.trim());
+      closeModal('syncModal');
+      initApp();
+      alert('Sync settings saved! Both your Admin Hub and Storefront will now share live data.');
+    }
+
+    initApp();
+  </script>
+</body>
+</html>

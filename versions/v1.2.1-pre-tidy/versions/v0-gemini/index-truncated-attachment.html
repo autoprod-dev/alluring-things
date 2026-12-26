@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Alluring Things by Liz — Admin Command Center</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            serif: ['"Cormorant Garamond"', 'Georgia', 'serif'],
+            sans: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            ivory: '#FAF8F5',
+            cream: '#F3EFEA',
+            champagne: '#C5A059',
+            champagneDark: '#A6833E',
+            espresso: '#1E1B18',
+            taupe: '#6E655F',
+            sand: '#E6DFD5',
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body { background-color: #FAF8F5; color: #1E1B18; }
+    .watermark-bg {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      pointer-events: none;
+      z-index: 0;
+      opacity: 0.045;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .glass-card {
+      background: rgba(255, 255, 255, 0.88);
+      backdrop-filter: blur(10px);
+      border: 1px solid #E6DFD5;
+    }
+    .tab-active {
+      background-color: #1E1B18;
+      color: #FAF8F5;
+    }
+  </style>
+</head>
+<body class="font-sans antialiased min-h-screen relative">
+
+  <!-- Full-Viewport Boutique Hanger & Rail Silhouette Watermark -->
+  <div class="watermark-bg" aria-hidden="true">
+    <svg viewBox="0 0 1440 900" class="w-full h-full object-cover" fill="none" stroke="#1E1B18" stroke-width="2.5">
+      <line x1="90" y1="80" x2="90" y2="850" />
+      <line x1="1350" y1="80" x2="1350" y2="850" />
+      <line x1="60" y1="110" x2="1380" y2="110" />
+      <line x1="55" y1="850" x2="125" y2="850" />
+      <line x1="1315" y1="850" x2="1385" y2="850" />
+      <path d="M230 110 C230 92, 248 92, 248 106 C248 116, 238 122, 238 130 L165 175 L312 175 L238 130" />
+      <path d="M178 175 L162 490 L315 490 L298 175" />
+      <path d="M1200 110 C1200 92, 1218 92, 1218 106 C1218 116, 1208 122, 1208 130 L1135 175 L1282 175 L1208 130" />
+      <path d="M1148 175 L1132 520 L1285 520 L1268 175" />
+      <path d="M720 220 C720 185, 758 185, 758 214 C758 232, 738 242, 738 258 L560 365 L916 365 L738 258" stroke-width="3" />
+    </svg>
+  </div>
+
+  <!-- Top Navigation -->
+  <header class="relative z-10 border-b border-sand bg-ivory/90 backdrop-blur-md sticky top-0">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-full bg-espresso text-ivory flex items-center justify-center font-serif text-xl font-semibold tracking-wider">AT</div>
+        <div>
+          <h1 class="font-serif text-2xl font-semibold tracking-tight text-espresso leading-none">Alluring Things <span class="italic font-normal text-champagneDark">by Liz</span></h1>
+          <p class="text-xs text-taupe tracking-widest uppercase mt-1">All-In-One Luxury Resale Command Center</p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2.5">
+        <span id="syncStatusBadge" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium bg-amber-50 text-amber-800 border border-amber-200">
+          <span class="w-2 h-2 rounded-full bg-amber-500"></span>
+          Local Demo Mode
+        </span>
+        <a href="shop.html" target="_blank" class="px-3.5 py-2 rounded-lg text-xs font-semibold border border-espresso text-espresso hover:bg-espresso hover:text-ivory transition">
+          Open Boutique Storefront ↗
+        </a>
+        <button onclick="openModal('syncModal')" class="px-3.5 py-2 rounded-lg text-xs font-semibold bg-champagne text-white hover:bg-champagneDark transition shadow-sm">
+          Integrations & 3-Way Sync
+        </button>
+      </div>
+    </div>
+
+    <!-- Navigation Tabs -->
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 pb-3 flex gap-2 overflow-x-auto">
+      <button onclick="switchTab('studio')" id="tab-studio" class="tab-btn tab-active px-4 py-2 rounded-lg text-xs font-semibold tracking-wide transition whitespace-nowrap">
+        ✨ Smart Studio & Auto-

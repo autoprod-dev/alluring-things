@@ -15,9 +15,25 @@ let ST = blankStudio();
 const main = () => $('#main');
 const itemById = (id) => S.items.find(i => i.id === id);
 
+// Demo mode must stay in demo mode: storefront links opened from a demo command centre keep ?demo,
+// so a test checkout there never reaches the live shop or writes real orders.
+const shopHref = (hash = '') => 'shop.html' + (store.backend.kind === 'demo' ? '?demo' : '') + hash;
+function keepDemoShopLinks(root = document) {
+  if (store.backend.kind !== 'demo') return;
+  root.querySelectorAll('a[href]').forEach(a => {
+    const href = a.getAttribute('href') || '';
+    if (!/^(\.\/)?shop\.html([?#]|$)/.test(href)) return;
+    const u = new URL(href, location.href);
+    if (!u.searchParams.has('demo')) a.setAttribute('href', 'shop.html?demo' + u.hash);
+  });
+}
+
 // ---------------- boot ----------------
 document.getElementById('wm').outerHTML = WATERMARK;
 await initStore();
+// Start watching only after the backend is known (it defaults to demo before init).
+new MutationObserver(() => keepDemoShopLinks()).observe(document.body, { childList: true, subtree: true });
+keepDemoShopLinks();
 setBadge();
 const sess = await db.session();
 if (store.backend.kind === 'live' && !(sess.user && sess.admin)) renderLogin(sess); else start();
@@ -44,7 +60,7 @@ async function refresh() {
   for (const id of ['#tEnq', '#bEnq']) { $(id).textContent = nNew; $(id).classList.toggle('hidden', !nNew); }
 }
 function go(tab) {
-  if (tab === 'shop') { window.open('shop.html', '_blank'); return; }
+  if (tab === 'shop') { window.open(shopHref(), '_blank'); return; }
   S.tab = tab; $$('[data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === tab)); renderTab(); window.scrollTo({ top: 0 });
 }
 $$('[data-tab]').forEach(b => b.addEventListener('click', () => go(b.dataset.tab)));
@@ -126,7 +142,7 @@ function renderHome() {
       ${S.editTiles ? `<span class="edit"><button data-act="tileup" data-id="${t.id}" aria-label="Move up">↑</button><button data-act="tilehide" data-id="${t.id}" aria-label="Hide or show">${t.hidden ? '👁' : '⊘'}</button><button data-act="tileedit" data-id="${t.id}" aria-label="Edit">✎</button></span>` : ''}</a>`; }).join('')}</div></section>
   <section style="margin-top:24px" id="settings"><h3 class="serif" style="font-size:24px;margin:0">Settings &amp; tools</h3>
     <div class="tools">
-      <a class="btn ghost" href="shop.html" target="_blank" rel="noopener">🛍 Open the storefront ↗</a>
+      <a class="btn ghost" href="${shopHref()}" target="_blank" rel="noopener">🛍 Open the storefront ↗</a>
       <button class="btn ghost" data-act="integrations">⚙︎ Integrations &amp; sync</button>
       <button class="btn ghost" data-act="payments">💳 Payments &amp; checkout</button>
       <button class="btn ghost" data-act="admins">👥 Admin accounts</button>
@@ -208,7 +224,7 @@ function profitHtml() {
   const p = Number(ST.f.price) || 0, c = Number(ST.f.cost_price) || 0;
   const web = net(p, c, 'Website'), eb = net(p, c, 'eBay');
   return `<div class="row between"><span class="kicker">Smart pricing &amp; net profit</span>${ST.band ? `<button type="button" class="pill band" data-act="applyband" title="Tap to use the suggested price">Suggested ${money(ST.band.low)}–${money(ST.band.high)} · use ${money(ST.band.mid)}</button>` : ''}</div>
-    <div class="nums"><div class="n"><span class="small muted">Website / Shopify net</span><b id="pWeb" style="color:${web < 0 ? 'var(--bad)' : 'inherit'}">${money(web, 2)}</b><span class="small muted">after ~1.75% + 30c</span></div>
+    <div class="nums"><div class="n"><span class="small muted">Website net</span><b id="pWeb" style="color:${web < 0 ? 'var(--bad)' : 'inherit'}">${money(web, 2)}</b><span class="small muted">after ~1.75% + 30c</span></div>
     <div class="n"><span class="small muted">eBay net</span><b id="pEbay" style="color:${eb < 0 ? 'var(--bad)' : 'inherit'}">${money(eb, 2)}</b><span class="small muted">after ~13.4% + 30c</span></div></div>
     ${p && c ? `<p class="small muted" style="margin:8px 0 0">Margin on website: <b>${Math.round(web / p * 100)}%</b> · ${(p / c).toFixed(2)}× your cost</p>` : ''}`;
 }
@@ -346,7 +362,7 @@ function renderPublished() {
     <h2 class="h2" style="margin:4px 0">${esc(it.brand)} ${esc(it.title)}</h2>
     <p class="muted">It’s on your shop now at ${money(it.price)}.${extra.length ? ' Listing text for ' + extra.join(', ') + ' is ready to copy.' : ''}</p>
     <div style="max-width:220px;margin:12px auto;border-radius:14px;overflow:hidden">${img((it.photos || [])[0])}</div>
-    <div class="grid2" style="margin-top:14px"><a class="btn ghost" href="shop.html#${esc(it.sku)}" target="_blank" rel="noopener">View in shop ↗</a>${extra.length ? `<button class="btn ghost" data-act="copyfor" data-id="${it.id}">📋 Copy listing text</button>` : `<button class="btn ghost" data-act="tab" data-tab2="inventory">See inventory</button>`}</div>
+    <div class="grid2" style="margin-top:14px"><a class="btn ghost" href="${shopHref('#' + esc(it.sku))}" target="_blank" rel="noopener">View in shop ↗</a>${extra.length ? `<button class="btn ghost" data-act="copyfor" data-id="${it.id}">📋 Copy listing text</button>` : `<button class="btn ghost" data-act="tab" data-tab2="inventory">See inventory</button>`}</div>
     <button class="btn dark block" style="margin-top:10px;min-height:52px" data-act="next">📸 Snap the next piece</button></div>`;
 }
 
