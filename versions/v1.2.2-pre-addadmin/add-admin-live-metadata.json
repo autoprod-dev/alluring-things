@@ -1,0 +1,10 @@
+{
+  "id": "bfe2766f-4f3a-4412-b9f4-e955dcbb55b4",
+  "slug": "add-admin",
+  "version": 6,
+  "status": "ACTIVE",
+  "verify_jwt": true,
+  "entrypoint_path": "file:///tmp/user_fn_xfrqjagqxfkhtwucjqzw_bfe2766f-4f3a-4412-b9f4-e955dcbb55b4_1/source/index.ts",
+  "updated_at": 1797169483921,
+  "created_at": 1797169483921
+}

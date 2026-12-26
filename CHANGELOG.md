@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.2.2 (26 Dec 2026)
+add-admin Edge Function: if the email already has a login, it now only grants the admin role and never changes that login's password, metadata or email-confirm state (before, it reset the existing password). Re-adding an existing admin is a no-op success. The existing login is found by paging through all users, not just the first 200. A brand-new email is still created the same way (confirmed, no invite email). No password is returned or logged. Deployed as add-admin version 8 (verify_jwt on). Previous source backed up in versions/v1.2.2-pre-addadmin/.
+
 ## v1.2.1 (26 Dec 2026)
 Check-and-tidy pass. In demo mode, storefront links from the command centre (header, Boutique storefront tile, Open the storefront, View in shop, pending-task links) now keep ?demo, so a demo visit can't land on the live shop and place a real test order. Smart Studio profit label changed from "Website / Shopify net" to "Website net" (Shopify isn't used). Saved the help-chat Edge Function source that was already deployed on 25 Dec (prompt-injection guardrails and per-IP rate limits) but not committed.
 
