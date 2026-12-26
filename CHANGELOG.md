@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.2.3 (26 Dec 2026)
+Admin accounts wording: the Add an admin help text and success message now say a brand-new admin signs in with the password set there, while someone who already has a login keeps their own password and is only given admin access. This matches add-admin v8 (v1.2.2), which never changes an existing login's password. Wording only, no behaviour change, and demo mode is unchanged. Previous files backed up in versions/v1.2.3-pre-wording/.
+
 ## v1.2.2 (26 Dec 2026)
 add-admin Edge Function: if the email already has a login, it now only grants the admin role and never changes that login's password, metadata or email-confirm state (before, it reset the existing password). Re-adding an existing admin is a no-op success. The existing login is found by paging through all users, not just the first 200. A brand-new email is still created the same way (confirmed, no invite email). No password is returned or logged. Deployed as add-admin version 8 (verify_jwt on). Previous source backed up in versions/v1.2.2-pre-addadmin/.
 
